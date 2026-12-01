@@ -1,50 +1,181 @@
 [
   {
     "files": 10000,
-    "date": "2026-11-19",
-    "analysisSeconds": 5.4,
+    "date": "2026-12-01",
+    "analysisSeconds": 6.2,
     "map": "498 nodes · 1979 edges shown (max 500)",
     "mapPan": {
-      "frames": 172,
+      "frames": 181,
       "medianMs": 16.7,
-      "p95Ms": 16.8,
-      "maxMs": 16.8,
+      "p95Ms": 16.7,
+      "maxMs": 33.3,
       "over50": 0,
       "over100": 0,
       "runsMaxMs": [
-        816.6,
+        66.7,
         16.8,
-        16.8
+        33.3
       ]
     },
     "mapZoom": {
-      "frames": 67,
+      "frames": 65,
       "medianMs": 16.7,
       "p95Ms": 16.7,
       "maxMs": 16.8,
       "over50": 0,
       "over100": 0,
       "runsMaxMs": [
-        183.3,
+        50,
         16.8,
         16.8
       ]
     },
-    "mapFocus": {
-      "frames": 35,
+    "mapFit": {
+      "frames": 38,
       "medianMs": 16.7,
-      "p95Ms": 683.4,
-      "maxMs": 866.5,
+      "p95Ms": 33.4,
+      "maxMs": 83.3,
+      "over50": 1,
+      "over100": 0
+    },
+    "mapFocus": {
+      "frames": 110,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 100.1,
       "over50": 4,
-      "over100": 4,
+      "over100": 1,
       "runsMaxMs": [
-        966.7,
-        800,
-        866.5
+        133.3,
+        100,
+        100.1
       ]
     },
     "treemapCells": 1197,
     "treemapCellsAfterReturn": 1197,
+    "treemapDrill": {
+      "frames": 124,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "over50": 0,
+      "over100": 0,
+      "runsMaxMs": [
+        16.8,
+        16.8,
+        16.8
+      ]
+    },
+    "tour": {
+      "orientation": {
+        "openMs": 38,
+        "longestTaskMs": 0
+      },
+      "onboarding": {
+        "openMs": 78,
+        "longestTaskMs": 0
+      },
+      "map": {
+        "openMs": 29,
+        "longestTaskMs": 0
+      },
+      "flows": {
+        "openMs": 47,
+        "longestTaskMs": 0
+      },
+      "data": {
+        "openMs": 47,
+        "longestTaskMs": 0
+      },
+      "decisions": {
+        "openMs": 34,
+        "longestTaskMs": 0
+      },
+      "deps": {
+        "openMs": 24,
+        "longestTaskMs": 67
+      },
+      "health": {
+        "openMs": 138,
+        "longestTaskMs": 61
+      },
+      "impact": {
+        "openMs": 49,
+        "longestTaskMs": 0
+      },
+      "history": {
+        "openMs": 25,
+        "longestTaskMs": 0
+      },
+      "symbols": {
+        "openMs": 33,
+        "longestTaskMs": 0
+      },
+      "search": {
+        "openMs": 71,
+        "longestTaskMs": 0
+      },
+      "export": {
+        "openMs": 25,
+        "longestTaskMs": 64
+      }
+    },
+    "browser": "headless Chromium, software paint"
+  },
+  {
+    "files": 50000,
+    "date": "2026-12-01",
+    "analysisSeconds": 16.1,
+    "map": "498 nodes · 1659 edges shown (max 500)",
+    "mapPan": {
+      "frames": 172,
+      "medianMs": 16.7,
+      "p95Ms": 16.7,
+      "maxMs": 16.8,
+      "over50": 0,
+      "over100": 0,
+      "runsMaxMs": [
+        16.8,
+        16.8,
+        16.8
+      ]
+    },
+    "mapZoom": {
+      "frames": 66,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 16.8,
+      "over50": 0,
+      "over100": 0,
+      "runsMaxMs": [
+        50.1,
+        16.8,
+        16.8
+      ]
+    },
+    "mapFit": {
+      "frames": 37,
+      "medianMs": 16.7,
+      "p95Ms": 50,
+      "maxMs": 66.6,
+      "over50": 1,
+      "over100": 0
+    },
+    "mapFocus": {
+      "frames": 109,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "maxMs": 100.1,
+      "over50": 4,
+      "over100": 1,
+      "runsMaxMs": [
+        133.4,
+        100.1,
+        100
+      ]
+    },
+    "treemapCells": 1002,
+    "treemapCellsAfterReturn": 1002,
     "treemapDrill": {
       "frames": 123,
       "medianMs": 16.7,
@@ -53,10 +184,64 @@
       "over50": 0,
       "over100": 0,
       "runsMaxMs": [
-        33.4,
+        16.8,
         16.8,
         16.8
       ]
+    },
+    "tour": {
+      "orientation": {
+        "openMs": 59,
+        "longestTaskMs": 0
+      },
+      "onboarding": {
+        "openMs": 95,
+        "longestTaskMs": 0
+      },
+      "map": {
+        "openMs": 50,
+        "longestTaskMs": 141
+      },
+      "flows": {
+        "openMs": 52,
+        "longestTaskMs": 53
+      },
+      "data": {
+        "openMs": 52,
+        "longestTaskMs": 0
+      },
+      "decisions": {
+        "openMs": 51,
+        "longestTaskMs": 0
+      },
+      "deps": {
+        "openMs": 55,
+        "longestTaskMs": 98
+      },
+      "health": {
+        "openMs": 131,
+        "longestTaskMs": 67
+      },
+      "impact": {
+        "openMs": 36,
+        "longestTaskMs": 0
+      },
+      "history": {
+        "openMs": 26,
+        "longestTaskMs": 0
+      },
+      "symbols": {
+        "openMs": 34,
+        "longestTaskMs": 61
+      },
+      "search": {
+        "openMs": 71,
+        "longestTaskMs": 0
+      },
+      "export": {
+        "openMs": 42,
+        "longestTaskMs": 68
+      }
     },
     "browser": "headless Chromium, software paint"
   }

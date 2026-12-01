@@ -203,7 +203,7 @@ export const PAGES: PageEntry[] = [
     shows: 'The folders and files as a graph, with an arrow for each import. Folders are boxes you can open.',
     question: 'How is the code wired together?',
     use: [
-      'Click a node to focus it: its neighbours stay lit, the rest fades. Double-click a folder to open it.',
+      'Click a node to focus it: its neighbours stay lit, the rest fades (on maps of more than 200 nodes the neighbourhood is outlined instead, so the click stays instant). Double-click a folder to open it.',
       'Use Role, Language and “hide tests” to cut the picture down. Use Colour and Size to ask a question of it, for example size by fan-in to see what everything leans on.',
       'Press “Path”, type two files and “Find path” to see the shortest chain of imports between them, one step at a time.',
       'Zoom with the + and − buttons, “Fit” to see everything, and the small map in the corner to move around. The export button saves a PNG or SVG.',
@@ -213,7 +213,7 @@ export const PAGES: PageEntry[] = [
       worry: 'A tangle where everything points at everything, one node with arrows from the whole project, or arrows that go back up the layers.',
     },
     sure: 'Line style carries confidence: solid arrows are resolved, dashed are heuristic, dotted are unresolved. TypeScript and JavaScript imports are compiler-exact; other languages are heuristic.',
-    limits: 'At most about 200 nodes are drawn at once; larger folders stay collapsed until you open them. Dynamic imports and framework magic cannot be followed and show up as unresolved.',
+    limits: 'At most 500 nodes are drawn at once; larger folders stay collapsed until you open them. A folder with more than 250 entries shows its largest ones and a dashed “+ N more” box for the rest; their imports still count on the arrows. Dynamic imports and framework magic cannot be followed and show up as unresolved.',
     controls: ['map-canvas', 'path-toggle', 'path-from', 'path-to', 'path-find', 'path-result', 'map-color-by', 'map-size-by', 'role-filter', 'lang-filter', 'hide-tests', 'graph-fit', 'graph-zoom-in', 'graph-zoom-out', 'graph-export', 'graph-legend', 'graph-minimap'],
     schematic: 'graph',
     example: {

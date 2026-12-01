@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Route as RouteIcon, X } from 'lucide-react';
 import type { Core, ElementDefinition } from 'cytoscape';
-import { buildMapView, defaultExpanded, DIR_PREFIX, filesUnder, type MapFilter } from '../core/mapview';
+import { buildMapView, defaultExpanded, DIR_PREFIX, MORE_PREFIX, type MapFilter } from '../core/mapview';
 import { modelOf } from '../core/model';
 import { ROLE_LABEL } from '../core/roles';
 import type { Analysis, Confidence } from '../core/types';
@@ -20,15 +20,6 @@ type ColorBy = 'role' | 'lang' | 'complexity' | 'churn';
 type SizeBy = 'none' | 'lines' | 'fanin';
 
 /** The visible node that stands for a file: the file itself, or the collapsed folder it sits in. */
-function visibleNodeOf(ids: Set<string>, path: string): string | null {
-  if (ids.has('file:' + path)) return 'file:' + path;
-  let d = dirname(path);
-  while (d) {
-    if (ids.has(DIR_PREFIX + d)) return DIR_PREFIX + d;
-    d = dirname(d);
-  }
-  return null;
-}
 const ancestors = (path: string) => { const out: string[] = []; let d = dirname(path); while (d) { out.push(d); d = dirname(d); } return out; };
 
 /** Pick two files and show the shortest import path between them, one step at a time. */
@@ -83,12 +74,12 @@ function Preview({ path }: { path: string }) {
   return <pre className="max-h-56 overflow-auto rounded-[var(--r-sm)] border border-[var(--line)] bg-[var(--bg)] p-2.5 text-[11.5px] leading-[16px]" data-testid="map-preview">{text.split('\n').slice(0, 40).join('\n')}</pre>;
 }
 
-function Details({ a, id, onExpand, expanded }: { a: Analysis; id: string; onExpand: (dir: string) => void; expanded: Set<string> }) {
+function Details({ a, id, files, onExpand, expanded }: { a: Analysis; id: string; files: number[]; onExpand: (dir: string) => void; expanded: Set<string> }) {
   const m = modelOf(a);
   const { setTab } = useStore();
-  const files = filesUnder(a, id);
   const set = new Set(files);
-  const isDir = id.startsWith(DIR_PREFIX);
+  const isMore = id.startsWith(MORE_PREFIX);
+  const isDir = id.startsWith(DIR_PREFIX) || isMore;
   const out = new Map<number, Confidence>();
   const inn = new Map<number, Confidence>();
   for (const i of files) {
@@ -112,7 +103,8 @@ function Details({ a, id, onExpand, expanded }: { a: Analysis; id: string; onExp
   return (
     <div className="space-y-4 p-4" data-testid="map-details">
       <div>
-        <div className="mono break-all text-[13px] font-medium">{isDir ? id.slice(DIR_PREFIX.length) + '/' : f?.path}</div>
+        <div className="mono break-all text-[13px] font-medium">{isMore ? `${id.slice(MORE_PREFIX.length) || '(root)'}/ …` : isDir ? id.slice(DIR_PREFIX.length) + '/' : f?.path}</div>
+        {isMore && <p className="mt-1 text-xs muted" data-testid="map-more-note">This folder has too many entries to draw, so the largest are shown and the rest are grouped here. Their imports still count on the arrows. Find one with Search, or drill into the treemap on Orientation.</p>}
         {f ? (
           <div className="mt-1 flex flex-wrap gap-1.5">
             <RoleBadge role={f.role} title={`role source: ${f.roleSource}`}>{ROLE_LABEL[f.role]}</RoleBadge><ConfBadge c={f.roleConf} /><Badge>{f.lang}</Badge>
@@ -124,7 +116,7 @@ function Details({ a, id, onExpand, expanded }: { a: Analysis; id: string; onExp
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        {isDir && <button className="btn" onClick={() => onExpand(id.slice(DIR_PREFIX.length))}>{expanded.has(id.slice(DIR_PREFIX.length)) ? 'Collapse' : 'Expand'}</button>}
+        {isDir && !isMore && <button className="btn" onClick={() => onExpand(id.slice(DIR_PREFIX.length))}>{expanded.has(id.slice(DIR_PREFIX.length)) ? 'Collapse' : 'Expand'}</button>}
         {f && <FileLink file={f.path} label="Open full source" className="!font-sans btn !no-underline" />}
         {f && <button className="btn" onClick={() => setTab('impact', { file: f.path })}>Impact</button>}
       </div>
@@ -164,24 +156,31 @@ export function SystemMap() {
   }, [focus]);
   const view = useMemo(() => buildMapView(a, expanded, filter, MAX_NODES), [a, stamp, expanded, filter]); // eslint-disable-line react-hooks/exhaustive-deps
   const ids = useMemo(() => new Set(view.nodes.map((n) => n.id)), [view]);
+  const pathIndex = useMemo(() => new Map(a.files.map((f, i) => [f.path, i])), [a, stamp]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The node that shows a file right now: itself, a collapsed folder, or a "+ more" group. */
+  const nodeOf = (path: string): string | null => {
+    const i = pathIndex.get(path);
+    return i === undefined ? null : view.visibleOf.get(i) ?? null;
+  };
   useEffect(() => {
     if (!focus?.file) return;
-    const id = visibleNodeOf(ids, focus.file);
+    const id = nodeOf(focus.file);
     if (id) setPulse({ id, key: ++pulseKey.current });
-  }, [focus, ids]);
+  }, [focus, ids]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // colour by / size by
   const churn = useMemo(() => new Map((a.git?.churn ?? []).map((c) => [c.file, c.commits])), [a.git]);
   const lang = useMemo(() => langColors(a.l0.languages), [a.l0.languages]);
-  const metric = (n: (typeof view.nodes)[number]): { cx: number; ch: number } => {
-    const files = n.kind === 'file' ? [n.file!] : filesUnder(a, n.id);
-    let cx = 0;
-    let ch = 0;
-    for (const i of files) {
-      cx = Math.max(cx, a.files[i].complexity);
-      ch = Math.max(ch, churn.get(a.files[i].path) ?? 0);
+  /** Highest complexity and churn under each visible node, in one pass over the files (not one scan per node). */
+  const metricsOf = () => {
+    const m = new Map<string, { cx: number; ch: number }>();
+    for (const [i, id] of view.visibleOf) {
+      const cur = m.get(id) ?? { cx: 0, ch: 0 };
+      cur.cx = Math.max(cur.cx, a.files[i].complexity);
+      cur.ch = Math.max(cur.ch, churn.get(a.files[i].path) ?? 0);
+      m.set(id, cur);
     }
-    return { cx, ch };
+    return m;
   };
   const fanIn = useMemo(() => {
     const m = new Map<string, number>();
@@ -190,7 +189,8 @@ export function SystemMap() {
   }, [view]);
   const elements = useMemo<ElementDefinition[]>(() => {
     const leaf = view.nodes.filter((n) => !n.container);
-    const metrics = new Map(colorBy === 'complexity' || colorBy === 'churn' ? leaf.map((n) => [n.id, metric(n)]) : []);
+    const all = colorBy === 'complexity' || colorBy === 'churn' ? metricsOf() : new Map<string, { cx: number; ch: number }>();
+    const metrics = new Map(leaf.filter((n) => all.has(n.id)).map((n) => [n.id, all.get(n.id)!]));
     const maxCx = Math.max(1, ...[...metrics.values()].map((m) => m.cx));
     const maxCh = Math.max(1, ...[...metrics.values()].map((m) => m.ch));
     const maxLoc = Math.max(1, ...leaf.map((n) => n.loc));
@@ -199,13 +199,13 @@ export function SystemMap() {
       ...view.nodes.map((n) => {
         const d: Record<string, unknown> = {
           id: n.id, label: n.label, kind: n.kind, parent: n.parent, role: colorBy === 'role' ? n.role : undefined,
-          sub: n.container ? undefined : n.kind === 'dir' ? `${fmtNum(n.files)} files · ${fmtNum(n.loc)} lines` : `${ROLE_SHORT[n.role ?? 'unknown']} · ${fmtNum(n.loc)} lines`,
+          sub: n.container ? undefined : n.kind !== 'file' ? `${fmtNum(n.files)} files · ${fmtNum(n.loc)} lines` : `${ROLE_SHORT[n.role ?? 'unknown']} · ${fmtNum(n.loc)} lines`,
         };
         if (!n.container) {
           if (colorBy === 'lang' && n.lang) d.dotColor = lang(n.lang);
           if (colorBy === 'lang' && !n.lang) d.dotColor = SERIES_OTHER;
-          if (colorBy === 'complexity') d.heat = Math.sqrt(metrics.get(n.id)!.cx / maxCx);
-          if (colorBy === 'churn') d.heat = Math.sqrt(metrics.get(n.id)!.ch / maxCh);
+          if (colorBy === 'complexity') d.heat = Math.sqrt((metrics.get(n.id)?.cx ?? 0) / maxCx);
+          if (colorBy === 'churn') d.heat = Math.sqrt((metrics.get(n.id)?.ch ?? 0) / maxCh);
           if (sizeBy === 'lines') d.pad = Math.round(8 + 22 * Math.sqrt(n.loc / maxLoc));
           if (sizeBy === 'fanin') d.pad = Math.round(8 + 22 * Math.sqrt((fanIn.get(n.id) ?? 0) / maxFan));
         }
@@ -222,19 +222,29 @@ export function SystemMap() {
   };
   const highlight = useMemo(() => {
     if (!path) return null;
-    const nodes = path.p.files.map((f) => visibleNodeOf(ids, f)).filter((x): x is string => !!x);
+    const nodes = path.p.files.map((f) => nodeOf(f)).filter((x): x is string => !!x);
     const edgeIds = new Set(view.edges.map((e) => e.id));
     const edges: string[] = [];
     path.p.edges.forEach((e) => {
       // path edges always run importer → imported, whichever way the path was asked for
-      const s = visibleNodeOf(ids, e.from);
-      const t = visibleNodeOf(ids, e.to);
+      const s = nodeOf(e.from);
+      const t = nodeOf(e.to);
       if (s && t && edgeIds.has(s + '→' + t)) edges.push(s + '→' + t);
     });
     const cur = path.p.edges[path.step];
-    const ce = cur && visibleNodeOf(ids, cur.from) + '→' + visibleNodeOf(ids, cur.to);
-    return { nodes, edges, current: cur ? visibleNodeOf(ids, cur.to) ?? undefined : undefined, edge: ce && edgeIds.has(ce) ? ce : undefined };
+    const ce = cur && nodeOf(cur.from) + '→' + nodeOf(cur.to);
+    return { nodes, edges, current: cur ? nodeOf(cur.to) ?? undefined : undefined, edge: ce && edgeIds.has(ce) ? ce : undefined };
   }, [path, ids, view]);
+  const filesOf = (id: string) => {
+    const out: number[] = [];
+    for (const [i, owner] of view.visibleOf) if (owner === id) out.push(i);
+    if (out.length === 0 && id.startsWith(DIR_PREFIX)) {
+      // an expanded folder (a container) owns no files itself: list everything inside it
+      const dir = id.slice(DIR_PREFIX.length) + '/';
+      a.files.forEach((f, i) => f.path.startsWith(dir) && out.push(i));
+    }
+    return out;
+  };
   const toMermaid = () => {
     const id = new Map(view.nodes.filter((n) => !n.container).map((n, i) => [n.id, `n${i}`]));
     const esc = (t: string) => t.replace(/["<>]/g, '');
@@ -351,7 +361,7 @@ export function SystemMap() {
           )}
         </div>
         <div className="w-80 shrink-0 overflow-auto border-l border-[var(--line)] bg-[var(--bg2)] max-[1100px]:w-64 max-[760px]:hidden">
-          {selected && !selected.includes('→') ? <Details a={a} id={selected} onExpand={toggle} expanded={expanded} /> : (
+          {selected && !selected.includes('→') ? <Details a={a} id={selected} files={filesOf(selected)} onExpand={toggle} expanded={expanded} /> : (
             <div className="space-y-2 p-3 text-[13px] muted">
               <div className="label">How to read it</div>
               <p>Directories are clusters. <b className="text-[var(--fg)]">Double-click</b> a cluster (or zoom into it) to expand it. Click a node to focus it: its neighbours and edges light up, the rest fades.</p>

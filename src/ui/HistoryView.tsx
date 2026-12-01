@@ -152,7 +152,8 @@ function RenamesCard({ g }: { g: GitResult }) {
   const renames = g.renames ?? [];
   const [all, setAll] = useState(false);
   if (renames.length === 0) return null;
-  const { rows, more } = capped(renames, all ? renames.length : 8);
+  // "show all" stops at 500 rows like the skipped list: a mass move can rename thousands of files (M12, D47)
+  const { rows, more } = capped(renames, all ? 500 : 8);
   return (
     <Card title={`Renamed and moved files (${renames.length})`} right={<span className="text-xs muted">history follows the file</span>}>
       <p className="mb-2 text-[13px] muted">Churn, ownership and co-change of the old path are counted under the current name. Identical content is exact; an edited move is matched by shared lines (50% or more).</p>
@@ -170,7 +171,8 @@ function RenamesCard({ g }: { g: GitResult }) {
           ))}
         </tbody>
       </table>
-      {more > 0 && <button className="link mt-2 text-[13px]" onClick={() => setAll(true)}>Show {more} more</button>}
+      {more > 0 && !all && <button className="link mt-2 text-[13px]" onClick={() => setAll(true)}>Show {Math.min(more, 500 - rows.length)} more</button>}
+      {more > 0 && all && <p className="mt-2 text-xs faint">Showing 500 of {renames.length}. The full list is in the JSON export.</p>}
     </Card>
   );
 }

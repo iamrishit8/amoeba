@@ -5,6 +5,8 @@ import { IngestError, type InputSource } from '../core/ingest/ingest';
 import { projectIdFor, runPipeline, type PipelineEnv } from '../core/pipeline';
 import { defaultStages } from '../core/stages';
 import { SearchIndex } from '../core/search';
+import { buildSections } from '../core/report';
+import { buildDsm, type Dsm } from '../core/viz/matrix';
 import { configureL1 } from '../core/l1/treesitter';
 import type { L2Input, L2Result } from '../core/l2/tsgraph';
 import type { Analysis, AnalysisOptions, FileUnit } from '../core/types';
@@ -59,6 +61,7 @@ async function ensureIndex(): Promise<SearchIndex | null> {
   return active.index;
 }
 let active: Active | null = null;
+const dsmCache = new WeakMap<Analysis, Dsm>();
 const pool = new ParsePool();
 
 class UserError extends Error {}
@@ -134,6 +137,15 @@ const handlers: { [K in keyof Requests]: (req: Requests[K]['req'], emit: (e: Wor
   async occurrences(req) {
     const idx = await ensureIndex();
     return { items: idx ? idx.occurrences(req.name) : [] };
+  },
+  async dsm() {
+    if (!active) return { dsm: null };
+    let d = dsmCache.get(active.analysis);
+    if (!d) dsmCache.set(active.analysis, (d = buildDsm(active.analysis)));
+    return { dsm: d };
+  },
+  async sections(req) {
+    return { sections: active ? buildSections(active.analysis, req.ids) : [] };
   },
   async exportJson() {
     return { blob: active ? new Blob([JSON.stringify(active.analysis)], { type: 'application/json' }) : null };

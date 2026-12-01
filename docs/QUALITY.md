@@ -74,43 +74,81 @@ All pairs pass WCAG AA. Lowest margins: light `--fg3` on the page 4.58:1 (tertia
 `--r-config` badge text on its tint 4.67:1; light `--r-int` graph dot 4.48:1 (non-text, needs 3:1). The mockup's
 white-on-terracotta button text (3.1:1) and raw role colours as badge text (down to 3.3:1) failed and were changed (D34).
 
-### Scale (first numbers, U4, 2026-11-20; the full 50k/100k run is M12)
+### Scale: 1 000 to 100 000 files (M12, 2026-12-01)
 
 Synthetic JavaScript projects from `scripts/synthetic.mjs` (folders of 50 files, route → controller → service → model/util,
-2 in-module imports per file plus a few across modules; same N gives the same files). `npm run bench:scale`
-(`SCALE_SIZES=1000,10000`) writes `tests/bench/scale.results.json`. Node, one process, this laptop (shared with other apps):
+2 in-module imports per file plus a few across modules; same N gives the same files).
+`SCALE=1 SCALE_SIZES=1000,10000,50000,100000 npm run bench:scale` writes `tests/bench/scale.results.json`. Node, one
+process (parsing is not spread over workers here, unlike the browser), Apple-silicon laptop shared with other apps:
 
-| Files | Total | Parse | L2 (TS/JS compiler) | Other stages | Peak RSS | Imports found | Notices |
-|---|---|---|---|---|---|---|---|
-| 1 000 | 1.6 s | 0.35 s | 1.1 s | < 0.2 s | 469 MB | 1 925 | 0 |
-| 10 000 | 6.9 s | 2.8 s | 3.4 s | 0.7 s | 298 MB | 19 089 | 1 (L2 capped at 4 000 files) |
+| Files | Total | Parse | L2 | Ingest | Peak RSS | Peak heap | Imports | Stored: analysis + sources + parse cache |
+|---|---|---|---|---|---|---|---|---|
+| 1 000 | 1.8 s | 0.4 s | 1.2 s | 0.04 s | 527 MB | 36 MB | 1 925 | 1.2 + 0.7 + 1.1 = **3 MB** |
+| 10 000 | 6.9 s | 3.4 s | 3.0 s | 0.2 s | 558 MB | 161 MB | 19 089 | 9.1 + 6.5 + 10.6 = **26 MB** |
+| 50 000 | 20.6 s | 14.6 s | 3.1 s | 0.9 s | 614 MB | 222 MB | 95 621 | 41.7 + 32.5 + 52.8 = **127 MB** |
+| 100 000 | 38.7 s | 29.9 s | 3.1 s | 1.7 s | 968 MB | 260 MB | 190 795 | 82.4 + 64.9 + 105.6 = **253 MB** |
 
-RSS is mostly the Node + tree-sitter baseline and is noisy (the 10 000 run reads lower than the 1 000 one); treat it as an
-upper bound, not a trend. In the browser (headless Chromium, nested parse workers) the same 10 000-file ZIP was ready in
-4–5 s, from file selection to the end of the progress panel. IndexedDB size and 50k/100k files are not measured yet (M12).
+- Time grows linearly with files; parsing dominates from 10 000 files on. L2 stays ≈3 s because it is capped at 4 000
+  files (`maxL2Files`; the one notice in each row above 1 000 says so).
+- Stored size is the V8 structured-clone size of the three IndexedDB records a save writes (what Chromium stores).
+  The incremental parse cache is the largest of the three; at 100 000 files the total is about a quarter of a GB, so the
+  storage-full path (D46) is what most browsers will take for projects of that size.
+- RSS is mostly the Node + tree-sitter baseline and is noisy; heap is what the analysis itself holds.
+- In the browser (headless Chromium, nested parse workers) a 10 000-file ZIP is ready in 4–6 s and a 50 000-file ZIP
+  in 13–16 s, from file selection to the end of the progress panel (`u3-perf.spec.ts`).
 
-### Frame times on a 10 000-file project (U4, 2026-11-20)
+### Frame times on 10 000 and 50 000 files (U4, redone in M12, 2026-12-01)
 
 `PERF=1 PERF_FILES=10000 npx playwright test u3-perf` (`tests/e2e/u3-perf.spec.ts`, results in
 `tests/bench/u3-frames.results.json`). Headless Chromium paints in software and this machine was shared with other apps, so
-treat the figures as pessimistic and noisy: each interaction runs 3 times and the median run is kept (all three worst frames
-are in the JSON). Budget: in steady state no frame over 100 ms (D22). The map had 498 nodes and 1 979 edges (the 500-node
-cap), the treemap 1 197 cells at the root.
+treat the figures as pessimistic and noisy (± 30 ms between runs): each interaction runs 3 times and the median run is kept
+(all three worst frames are in the JSON). Budget: no frame over 100 ms in steady state (D22). The map is expanded as far as
+the 500-node budget allows: 498 nodes and 1 979 edges at 10 000 files, 498 / 1 659 at 50 000.
 
-| Interaction | Before the caps (worst frame, frames > 100 ms) | After (steady state: median 16.7 ms, p95 ≤ 16.8 ms; worst frame) |
+| Interaction (worst frame of the median run) | 10 000 files | 50 000 files |
 |---|---|---|
-| Pan the map (80 moves, there and back) | 16.8 ms, 0 | 16.8 ms, 0 (the first pan after load: 0.8 s once) |
-| Zoom the map (12 wheel steps) | 250 ms, 5 | 16.8 ms, 0 (first zoom after load: 183 ms once) |
-| Focus a node (4 clicks) | 1 433 ms, 3 | 800–970 ms, 4 of 35: **still over budget** |
-| Treemap drill 3 levels and back | 200 ms, 3 | 16.8 ms, 0 (first run 33 ms) |
+| Pan the map (80 moves, there and back) | 16.8 ms | 16.8 ms |
+| Zoom the map (12 wheel steps) | 16.8 ms | 16.8 ms |
+| "Fit" (a one-off full repaint) | 50–83 ms | 50–67 ms |
+| Focus a node (4 clicks) | 83–117 ms, 0–1 frames over 100 | 100–133 ms, 0–1 frames over 100 |
+| Treemap drill 3 levels and back | 16.8 ms | 16.8 ms |
 
-What changed (D43): above 200 nodes (`LARGE_GRAPH_NODES`) Cytoscape draws a texture and hides edges while you pan or
-zoom, the 120 ms opacity transition on nodes is off (every transition frame repainted the whole canvas), and focusing
-a node drops the unrelated edges instead of fading ~2 000 of them. What is left: a class change on 500 nodes costs
-100–230 ms of Cytoscape restyle + repaint in this setup, and a focus does several. A profile showed < 300 ms of JavaScript;
-the rest is native canvas painting. Follow-up in M12 (ideas: fewer nodes per view, render faded nodes as one layer, move
-focus state into a second stylesheet-free overlay). On a machine with GPU canvas this is likely better, but it was not
-measured here.
+Opening each page once (longest main-thread task while it opens, 50 000 files): Orientation, Onboarding, Flows, Data,
+Decisions, Impact, History, Search 0 ms; Symbols ≈ 60 ms; Health 55–98 ms; Dependencies 67–98 ms (was 134–179 ms); Export
+64–68 ms (was 114–184 ms); **System map 98–141 ms**: Cytoscape's first layout of ≈ 250 nodes, still over budget, once per
+visit.
+
+What M12 changed and found (D47, D48):
+- **The old "focus takes 0.8–1 s" was mostly the harness.** It clicked every 200 ms, so two clicks inside the same folder
+  box were a double-tap, which collapses the folder (by design) and re-lays the graph. With 450 ms between clicks, the
+  original fade-everything focus measured 100–150 ms (one frame over budget); the light focus for graphs over 200 nodes
+  (outline the neighbourhood, touch nothing else) measures 83–117 ms. "Fit" is now measured on its own.
+- **A folder wider than the node budget could not be opened.** At 50 000 files `src/` holds 1 000 module folders, so
+  "Expand all" showed 3 nodes. A folder now shows at most 250 children (the biggest, expanded ones first) and a "+ N more"
+  node for the rest. The budget loop is one pass instead of a full recount per collapsed folder.
+- The dependency matrix and the export sections are computed in the worker. Before that, `buildDsm` took 94 ms and the
+  report's architecture section 111 ms in Node at 50 000 files (more in the browser); both were also made cheaper
+  (44 ms and ≈ 1 ms: paths are split once instead of per depth or per import).
+- Long lists are capped, not virtualised: Impact shows 80 files per distance, skipped files 500, renamed files 500 (newly
+  capped), risky files 40. Nothing renders an unbounded table.
+
+### Git stage on a 6 000-file repository with a long history (M12, 2026-12-01)
+
+`npm run gen:git-history -- 6000 1500 tests/bench/.synthetic/git-history` builds a synthetic repository (the synthetic
+project plus 1 500 commits by 5 authors over two years: edits of 1–12 files, adds, deletes, moves, a whole-module change
+every 50th commit, then `git gc --aggressive`; 4.6 MB packed). `GIT_REPO=… GIT_COMMITS=… npm run bench:git`:
+
+| Commits read | Git stage before | Git stage after (D48) | Live heap peak (forced GC) | Retained after |
+|---|---|---|---|---|
+| 500 (default cap) | 12.9 s | 7.3 s | 101 → 105 MB | 39 MB |
+| 1 500 (all) | 38.4 s | 17.0 s | | |
+
+The cause was in isomorphic-git: a pack index loaded from an `.idx` file never caches delta-resolved objects, so every
+tree read re-inflated its delta chain (≈ 25 ms per commit at 6 000 files). `src/core/git/packcache.ts` turns the cache on
+with a 48 MB LRU per pack. Live heap does not change (the sampled peak heap without forced GC rises to 300–500 MB, which is
+collectable garbage from the faster loop). A packed copy of the `git-history` fixture gives exactly the planted history and
+the same commits, renames and snapshots as loose objects (`m12-scale.test.ts`). Still linear in commits: ≈ 11 ms per
+commit at 6 000 files, so the 500-commit default keeps the stage under 10 s on repositories of this size.
 
 ### Test suite (2026-11-18)
 

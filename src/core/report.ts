@@ -35,23 +35,29 @@ export const mermaid = (src: string) => '```mermaid\n' + src + '\n```';
 
 /** Module-level dependency diagram: top directories as nodes, aggregated import edges. */
 export function moduleDiagram(a: Analysis, maxNodes = 24): string {
+  // each file's folder parts once: this runs on the UI thread for the Export preview (M12: 110 ms at 50k files
+  // when every import re-split both paths)
+  const parts = a.files.map((f) => dirname(f.path).split('/').filter(Boolean));
+  const at = (i: number, d: number) => parts[i].slice(0, d).join('/') || '(root)';
+  const code_ = a.files.map((f, i) => (CODE_LANGS.has(f.lang) ? i : -1)).filter((i) => i >= 0);
   const depth = (() => {
     // pick the directory depth that yields a readable number of modules
     for (const d of [1, 2, 3]) {
-      const n = new Set(a.files.filter((f) => CODE_LANGS.has(f.lang)).map((f) => moduleOf(f.path, d))).size;
+      const n = new Set(code_.map((i) => at(i, d))).size;
       if (n >= 4 || d === 3) return d;
     }
     return 2;
   })();
+  const mod = a.files.map((_, i) => at(i, depth));
   const loc = new Map<string, number>();
-  for (const f of a.files) if (CODE_LANGS.has(f.lang)) loc.set(moduleOf(f.path, depth), (loc.get(moduleOf(f.path, depth)) ?? 0) + f.loc);
+  for (const i of code_) loc.set(mod[i], (loc.get(mod[i]) ?? 0) + a.files[i].loc);
   const top = [...loc].sort((x, y) => y[1] - x[1]).slice(0, maxNodes).map((x) => x[0]);
   const idx = new Map(top.map((m, i) => [m, i]));
   const edges = new Map<string, { n: number; heuristic: boolean }>();
   for (const e of a.imports) {
     if (e.to < 0) continue;
-    const s = idx.get(moduleOf(a.files[e.from].path, depth));
-    const t = idx.get(moduleOf(a.files[e.to].path, depth));
+    const s = idx.get(mod[e.from]);
+    const t = idx.get(mod[e.to]);
     if (s === undefined || t === undefined || s === t) continue;
     const k = `${s}>${t}`;
     const cur = edges.get(k) ?? { n: 0, heuristic: false };

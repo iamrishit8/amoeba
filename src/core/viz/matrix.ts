@@ -51,33 +51,43 @@ export interface DsmOptions {
   includeTests?: boolean;
 }
 
-function keyAt(path: string, depth: number): string {
-  const d = dirname(path);
-  if (!d) return '';
-  return d.split('/').slice(0, depth).join('/');
-}
-
 export function buildDsm(a: Analysis, opts: DsmOptions = {}): Dsm {
   const maxModules = opts.maxModules ?? 40;
   const maxEdges = opts.maxEdgesPerCell ?? 50;
   const edges = a.imports.filter((e) => e.to >= 0 && e.to !== e.from && !e.typeOnly && (opts.includeTests || (!a.files[e.from].test && !a.files[e.to].test)));
-  const used = [...new Set(edges.flatMap((e) => [e.from, e.to]))].sort((x, y) => (a.files[x].path < a.files[y].path ? -1 : 1));
+  const mark = new Uint8Array(a.files.length);
+  for (const e of edges) mark[e.from] = mark[e.to] = 1;
+  const used: number[] = [];
+  for (let i = 0; i < mark.length; i++) if (mark[i]) used.push(i);
+  used.sort((x, y) => (a.files[x].path < a.files[y].path ? -1 : 1));
   if (used.length === 0) return { modules: [], cells: [], level: 'file', folded: 0 };
 
-  // the finest grouping that fits: single files, else the deepest directory depth with ≤ maxModules groups
+  // the finest grouping that fits: single files, else the deepest directory depth with ≤ maxModules groups.
+  // Distinct keys can only grow with depth, so search upwards, extending each file's key by one folder per pass,
+  // and stop at the first depth that no longer fits (M12: 50k files took ~90 ms re-splitting every path per depth).
   let level: Dsm['level'] = 'file';
   let keyOf = (i: number) => a.files[i].path;
   if (used.length > maxModules) {
-    const maxDepth = Math.max(...used.map((i) => a.files[i].path.split('/').length - 1));
+    const parts = used.map((i) => {
+      const d = dirname(a.files[i].path);
+      return d ? d.split('/') : [];
+    });
+    const maxDepth = Math.max(...parts.map((p) => p.length));
+    const keys = used.map(() => '');
+    let fit: string[] = [];
     let depth = 1;
-    for (let d = maxDepth; d >= 1; d--) {
-      if (new Set(used.map((i) => keyAt(a.files[i].path, d))).size <= maxModules) {
-        depth = d;
-        break;
+    for (let d = 1; d <= maxDepth; d++) {
+      for (let k = 0; k < used.length; k++) if (parts[k].length >= d) keys[k] = d === 1 ? parts[k][0] : keys[k] + '/' + parts[k][d - 1];
+      const fits = new Set(keys).size <= maxModules;
+      if (fits || d === 1) {
+        depth = d; // depth 1 is used even when it does not fit; the extra groups are folded into "(other)" below
+        fit = keys.slice();
       }
+      if (!fits) break;
     }
     level = depth;
-    keyOf = (i: number) => keyAt(a.files[i].path, depth);
+    const keyByFile = new Map(used.map((i, k) => [i, fit[k]]));
+    keyOf = (i: number) => keyByFile.get(i)!;
   }
   const groups = new Map<string, number[]>();
   for (const i of used) {
@@ -88,10 +98,10 @@ export function buildDsm(a: Analysis, opts: DsmOptions = {}): Dsm {
   }
   let folded = 0;
   if (groups.size > maxModules) {
-    const keep = [...groups].sort((x, y) => y[1].length - x[1].length).slice(0, maxModules - 1).map(([k]) => k);
+    const keep = new Set([...groups].sort((x, y) => y[1].length - x[1].length).slice(0, maxModules - 1).map(([k]) => k));
     const other: number[] = [];
     for (const [k, fs] of [...groups]) {
-      if (keep.includes(k)) continue;
+      if (keep.has(k)) continue;
       other.push(...fs);
       groups.delete(k);
     }

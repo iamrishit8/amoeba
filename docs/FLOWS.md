@@ -54,9 +54,11 @@ folder; otherwise re-run on stored sources. Per-file hashes decide what is re-pa
 
 ## 4. On-demand views (UI thread)
 
-Impact (`core/impact.ts`), Flow tracing (`core/flow.ts`), System map layout (`core/mapview.ts`) and Export sections
-(`core/report.ts`) are computed in the UI from the in-memory `Analysis`. They must stay bounded (caps, depth limits).
-Source preview and search go through the worker (`source`, `search`, `occurrences`).
+Impact (`core/impact.ts`), Flow tracing (`core/flow.ts`) and the System map view model (`core/mapview.ts`) are computed
+in the UI from the in-memory `Analysis`. They must stay bounded (caps, depth limits). Source preview and search go through
+the worker (`source`, `search`, `occurrences`), and so do the two derived views that measured over 100 ms at 50 000 files
+(D47): the dependency matrix (`dsm`, cached per analysis in the worker) and the export report sections (`sections`).
+The views show a skeleton until the reply arrives; `useWorkerQuery` drops replies to superseded requests.
 
 U3 additions that also run on the UI thread from the stored `Analysis` (all bounded, D37): the treemap, matrix,
 hotspot, calendar, ER and ring layouts (`src/core/viz/*`), the System map path finder (`importPath`, one BFS) and

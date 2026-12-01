@@ -1,21 +1,25 @@
 // Dependency structure matrix (Dependencies view): row imports column; importers are ordered before
 // what they import, so layers read top-down and anything below the diagonal points back up.
 // Cycles are outlined in --bad, layering violations in --warn. Layout: src/core/viz/matrix.ts.
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { Analysis } from '../../core/types';
-import { buildDsm, type DsmCell } from '../../core/viz/matrix';
-import { Card, ConfBadge, FileLink, heat, Swatch, ViewSwitch, VizTip } from '../kit';
+import type { DsmCell } from '../../core/viz/matrix';
+import { worker } from '../../workers/client';
+import { Card, ConfBadge, FileLink, heat, Skeleton, Swatch, ViewSwitch, VizTip } from '../kit';
+import { useWorkerQuery } from '../useWorkerQuery';
 import { reducedMotion } from '../motion';
 import { fit, tipAt, useWidth } from './common';
 
 const LABEL_W = 230;
 
 export function Matrix({ a }: { a: Analysis }) {
-  const dsm = useMemo(() => buildDsm(a), [a]);
+  // built in the worker: ≈ 90–130 ms on the UI thread at 50k files (M12)
+  const dsm = useWorkerQuery(() => worker.call('dsm', {}).then((r) => r.dsm), [a]);
   const [boxRef, width, box] = useWidth<HTMLDivElement>();
   const [sel, setSel] = useState<DsmCell | null>(null);
   const [tip, setTip] = useState<{ cell: DsmCell; x: number; y: number } | null>(null);
   const [table, setTable] = useState(false);
+  if (!dsm) return <Card testId="dsm-card" title="Dependency matrix"><Skeleton rows={6} /></Card>;
   const n = dsm.modules.length;
   const labelW = width < 560 ? 130 : LABEL_W;
   const size = Math.max(12, Math.min(26, Math.floor((width - labelW - 8) / Math.max(1, n))));

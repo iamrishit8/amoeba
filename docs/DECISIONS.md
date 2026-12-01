@@ -504,3 +504,41 @@ D18–D24 record choices that were already in the code but never written down.
 - **Alternatives rejected:** A compression-ratio rule (legitimate files of repeated text compress 1 000×, and the
   byte cap already bounds memory); reading the central directory first (needs the whole archive in memory or random
   access, which the streaming design avoids); `TextDecoder` sniffing for more encodings (no browser API does this).
+
+## D47: Scale: wide folders get a "+ N more" node, large graphs get a light focus, slow derived views move to the worker
+- **Date / phase:** 2026-12-01 · M12 (slice 2) · **Status:** Accepted. Settles D22's "revisit in M12".
+- **Context:** At 50 000 files (QUALITY.md): a folder with more children than the 500-node budget could never be opened
+  (the budget loop collapsed it), the budget loop recounted the whole tree per collapsed folder, colour-by-complexity
+  scanned every file per node, and opening Dependencies or Export blocked the UI for 114–184 ms. Focusing a node was
+  reported at 0.8–1 s, but that number came from a harness double-tapping folders (collapse + re-layout).
+- **Decision:** `buildMapView` shows at most `wideLimit` (= budget / 2) children of a folder: expanded sub-folders first,
+  then the biggest folders, then the longest files; the rest become one `kind: 'more'` node that owns their files and
+  edges (`MapView.visibleOf` maps every file to its visible node, used for locate, the path finder and colouring).
+  The budget is enforced in one pass, deepest first. Above 200 nodes a focus outlines the neighbourhood and leaves the
+  rest untouched; class changes touch only elements that carry a focus class. `buildDsm` and `buildSections` run in the
+  worker (`dsm`, `sections` requests; `useWorkerQuery` in the UI, a skeleton while pending, Print disabled until the
+  report is ready); impact, flow tracing and map layout stay on the UI thread (measured 0–42 ms at 50 000 files). Long
+  lists stay capped rather than virtualised.
+- **Why:** Each change targets a measured cost. The map must open on any shape of repository; a dashed group node keeps
+  edges honest (imports into hidden folders still count). Light focus measured 83–117 ms against 100–150 ms for the full
+  fade, within the 100 ms budget. Caps already bound every list, and virtualisation would add a dependency and break
+  find-in-page.
+- **Alternatives rejected:** Raising the node budget (the canvas is the bottleneck); paging a wide folder (more clicks
+  for the common case); moving map layout to a worker (Cytoscape layouts run against the live instance; the 100–140 ms
+  first layout at 50 000 files is the one known over-budget task, left as a follow-up); a virtual-list library.
+
+## D48: isomorphic-git's pack object cache is switched on, bounded to 48 MB per pack
+- **Date / phase:** 2026-12-01 · M12 (slice 2) · **Status:** Accepted
+- **Context:** On a 6 000-file repository the git stage took ≈ 25 ms per commit. isomorphic-git caches delta-resolved
+  pack objects only when `readDepth > 3`, but an index loaded from `.idx` (every real clone) leaves `readDepth`
+  undefined, so `NaN > 3` is false and every tree read re-inflates its delta chain. D32's observation that `offsetCache`
+  stayed empty was this bug.
+- **Decision:** After `git.log`, `boundPackCaches(repo.cache)` finds the loaded pack indexes through the `cache` object we
+  already pass to isomorphic-git, sets `readDepth`, and replaces `offsetCache` with a byte-bounded LRU (48 MB per pack;
+  one entry over a quarter of the budget is not stored). Idempotent, called again before snapshots. If the internals do not
+  match, nothing is patched and analysis runs at the old speed.
+- **Why:** 2.2× faster on 500 commits, no change in live heap, identical results (a repacked fixture is checked against
+  planted truth and against loose objects).
+- **Alternatives rejected:** Our own tree walker with an oid cache (still pays the delta chain on every new object);
+  patching `node_modules` (lost on install); an unbounded cache (holds the whole unpacked repository); reporting it
+  upstream only (worth doing too, but users need the speed now; noted in TODO).

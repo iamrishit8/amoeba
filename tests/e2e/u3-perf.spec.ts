@@ -89,12 +89,19 @@ test(`frame times on ${N} synthetic files`, async ({ page }) => {
       await page.waitForTimeout(30);
     }
   });
-  await page.getByTestId('graph-fit').click();
+  // "fit" is measured on its own: its one-off full repaint used to land in the focus numbers (M12)
+  const fit = await measure(page, async () => {
+    await page.getByTestId('graph-fit').click();
+    await page.waitForTimeout(400);
+  });
+  await page.waitForTimeout(500);
   const focus = await measureN(page, async () => {
     // tap the middle of the canvas a few times; any node hit focuses its neighbourhood, a miss clears it
     for (const [fx, fy] of [[0.5, 0.5], [0.4, 0.45], [0.6, 0.55], [0.5, 0.35]]) {
       await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
-      await page.waitForTimeout(200);
+      // two taps inside the same folder box within Cytoscape's double-tap window collapse it (by design): before M12
+      // the 200 ms gap here turned "focus" into collapse + re-layout and measured that instead
+      await page.waitForTimeout(450);
     }
   });
 
@@ -116,7 +123,26 @@ test(`frame times on ${N} synthetic files`, async ({ page }) => {
   });
   const cellsAfterDrill = await map.locator('[data-testid="treemap-cell"]').count();
 
-  const row = { files: N, date: new Date().toISOString().slice(0, 10), analysisSeconds, map: counts, mapPan: pan, mapZoom: zoom, mapFocus: focus, treemapCells: cells, treemapCellsAfterReturn: cellsAfterDrill, treemapDrill: drill, browser: 'headless Chromium, software paint' };
+  // ── M12: every page once: the longest main-thread task while it opens (UI-thread helpers, D22) ──
+  await page.evaluate(() => {
+    const w = window as unknown as { __long: number[] };
+    w.__long = [];
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) w.__long.push(e.duration);
+    }).observe({ type: 'longtask', buffered: false });
+  });
+  const tabs = await page.locator('[data-testid^="tab-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.slice(4)));
+  const tour: Record<string, { openMs: number; longestTaskMs: number }> = {};
+  for (const t of tabs) {
+    await page.evaluate(() => ((window as unknown as { __long: number[] }).__long = []));
+    const s = Date.now();
+    await page.getByTestId(`tab-${t}`).click();
+    await page.waitForTimeout(1200); // lazy work (layouts, matrices) runs after the first paint
+    const longest = await page.evaluate(() => Math.round(Math.max(0, ...(window as unknown as { __long: number[] }).__long)));
+    tour[t] = { openMs: Date.now() - s - 1200, longestTaskMs: longest };
+  }
+
+  const row = { files: N, date: new Date().toISOString().slice(0, 10), analysisSeconds, map: counts, mapPan: pan, mapZoom: zoom, mapFit: fit, mapFocus: focus, treemapCells: cells, treemapCellsAfterReturn: cellsAfterDrill, treemapDrill: drill, tour, browser: 'headless Chromium, software paint' };
   console.log(JSON.stringify(row, null, 2));
   const prev: { files: number }[] = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];
   writeFileSync(OUT, JSON.stringify([...prev.filter((r) => r.files !== N), row], null, 2) + '\n');

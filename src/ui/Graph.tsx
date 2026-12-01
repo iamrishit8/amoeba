@@ -1,6 +1,6 @@
 // React wrapper around Cytoscape (lazy-loaded) shared by the system map, flow graphs and call graphs.
 // Every colour comes from the CSS tokens at runtime, so the graph follows the theme (D27).
-// Node data: `label`, optional `sub` (second line), `role` (role dot), `kind: 'dir'` (cluster), `tone`, `conf`,
+// Node data: `label`, optional `sub` (second line), `role` (role dot), `kind: 'dir'` (cluster) or `'more'` (grouped rest of a wide folder), `tone`, `conf`,
 // `dotColor` (a token like 'var(--r-int)', replaces the role dot), `heat` (0..1, replaces the role dot), `pad` (size).
 // Edge data: `count` (width + pill label), `conf` (solid / dashed / dotted), `tone`.
 // Motion (D36): new nodes glide out of the folder they were in, focused edges march briefly, a dot can travel
@@ -43,7 +43,7 @@ export interface GraphProps {
 /** Above this many nodes graph animations are switched off (D36). */
 export const ANIMATE_MAX_NODES = 200;
 /** Above this many nodes the canvas is too slow to repaint everything on every interaction (measured, QUALITY.md):
- *  it draws a texture while panning/zooming, hides edges meanwhile, and focusing drops unrelated edges instead of fading them. */
+ *  it draws a texture while panning/zooming, hides edges meanwhile, and focusing marks the neighbourhood without fading the rest (D43, D47). */
 export const LARGE_GRAPH_NODES = ANIMATE_MAX_NODES;
 
 let registered = false;
@@ -125,6 +125,8 @@ function stylesheet(c: Tokens, elk: boolean, big = false): StylesheetJson {
     { selector: 'node[pad]', style: { padding: (n: { data: (k: string) => number }) => `${n.data('pad')}px` } },
     // collapsed directory = cluster you can open
     { selector: 'node[kind="dir"]', style: { 'background-color': c.bg3, 'border-color': c.line2, 'font-weight': 600 } },
+    // "+ N more": the smaller children of a very wide folder, grouped (M12); dashed, because it cannot be opened
+    { selector: 'node[kind="more"]', style: { 'background-color': c.bg2, 'border-color': c.line2, 'border-style': 'dashed', color: c.fg3 } },
     // expanded directory = soft folder box with a mono label at its top-left
     { selector: ':parent', style: {
       'background-color': c.bg3, 'background-opacity': 0.55, 'border-color': c.line2, 'border-width': 1, shape: 'round-rectangle', padding: '18px',
@@ -152,6 +154,8 @@ function stylesheet(c: Tokens, elk: boolean, big = false): StylesheetJson {
     { selector: 'edge.faded', style: { opacity: 0.12 } },
     { selector: 'edge.far', style: { display: 'none' } },
     { selector: 'node.nb', style: { 'border-color': c.accent, 'border-opacity': 0.55 } },
+    // light focus on large graphs: nothing fades, so neighbours need a firmer outline to stand out
+    ...(big ? [{ selector: 'node.nb', style: { 'border-width': 1.8, 'border-opacity': 0.9 } }] : []),
     { selector: 'node.focus', style: { 'border-color': c.accent, 'border-width': 2, 'border-opacity': 1 } },
     { selector: 'edge.hot', style: { 'line-color': c.accent, 'target-arrow-color': c.accent, 'line-opacity': 1, width: 'mapData(count, 1, 20, 1.7, 4)', color: c.accent, 'text-border-color': c.accent, 'z-index': 10 } },
     { selector: 'edge:selected', style: { 'line-color': c.accent, 'target-arrow-color': c.accent, 'line-opacity': 1 } },
@@ -189,15 +193,19 @@ function ants(cy: Core, edges: EdgeCollection) {
 function focus(cy: Core, id: string | null) {
   stopAnts?.();
   cy.batch(() => {
-    cy.elements().removeClass('faded nb focus hot far');
+    // only the elements that carry a focus class change: Cytoscape restyles and repaints per changed element
+    cy.$('.faded, .nb, .focus, .hot, .far').removeClass('faded nb focus hot far');
     if (!id) return;
     const el = cy.getElementById(id);
     if (!el.nonempty() || !el.isNode()) return;
     const hood = el.closedNeighborhood();
-    // keep the folder boxes around the neighbourhood visible
-    const keep = hood.union(hood.ancestors());
-    cy.elements().not(keep).addClass('faded');
-    if (cy.nodes().length > LARGE_GRAPH_NODES) cy.edges().not(keep).addClass('far');
+    // Large graphs get a light focus (M12, D47): the neighbourhood is marked and raised, nothing else is touched.
+    // Fading ~2 500 other elements cost 0.8–1 s per click in software paint; marking a few dozen costs one frame.
+    if (cy.nodes().length <= LARGE_GRAPH_NODES) {
+      // keep the folder boxes around the neighbourhood visible
+      const keep = hood.union(hood.ancestors());
+      cy.elements().not(keep).addClass('faded');
+    }
     hood.nodes().not(el).addClass('nb');
     el.addClass('focus');
     el.connectedEdges().addClass('hot');
@@ -399,12 +407,12 @@ export function Graph({ elements, layout = 'fcose', onSelect, onOpen, onZoom, cl
   useEffect(() => {
     if (!cy || cy.destroyed()) return;
     cy.batch(() => {
-      cy.elements().removeClass('on-path step');
+      cy.$('.on-path, .step').removeClass('on-path step');
       if (!highlight) {
-        if (cy.$('.focus').empty()) cy.elements().removeClass('faded far');
+        if (cy.$('.focus').empty()) cy.$('.faded, .far').removeClass('faded far');
         return;
       }
-      cy.elements().removeClass('faded nb focus hot far');
+      cy.$('.faded, .nb, .focus, .hot, .far').removeClass('faded nb focus hot far');
       const on = cy.collection();
       for (const id of [...highlight.nodes, ...highlight.edges]) on.merge(cy.getElementById(id));
       on.addClass('on-path');

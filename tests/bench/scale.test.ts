@@ -1,12 +1,14 @@
 // Scale benchmark on synthetic projects: time per pipeline phase and peak memory (Node).
 // Opt-in: SCALE=1 [SCALE_SIZES=1000,10000] npm run bench:scale. Results go to tests/bench/scale.results.json,
-// the numbers into docs/QUALITY.md. M12 extends the sizes (50k, 100k) and adds IndexedDB size.
+// the numbers into docs/QUALITY.md. Stored size is the V8 structured-clone size (what Chromium's IndexedDB writes)
+// of the three records a save produces: the analysis, the sources and the incremental parse cache (M12).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { serialize } from 'node:v8';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { nodeEnv } from '../../src/core/node-env';
-import { runPipeline } from '../../src/core/pipeline';
+import { runPipeline, type CachedFile } from '../../src/core/pipeline';
 import { generateSynthetic } from '../../scripts/synthetic.mjs';
 
 const OUT = join(fileURLToPath(new URL('.', import.meta.url)), 'scale.results.json');
@@ -22,12 +24,21 @@ for (const n of sizes) {
       peak.heap = Math.max(peak.heap, m.heapUsed);
     }, 50);
     const t0 = Date.now();
-    const { analysis: a } = await runPipeline({ kind: 'memory', files }, `synthetic-${n}`, {}, nodeEnv());
+    let cache = new Map<string, CachedFile>();
+    const env = { ...nodeEnv(), saveCache: async (m: Map<string, CachedFile>) => void (cache = m) };
+    const { analysis: a, units } = await runPipeline({ kind: 'memory', files }, `synthetic-${n}`, {}, env);
+    const totalMs = Date.now() - t0;
     clearInterval(sample);
+    const mb = (b: number) => Math.round((b / 1048576) * 10) / 10;
+    const stored = {
+      analysisMB: mb(serialize(a).length),
+      sourcesMB: mb(units.reduce((s, u) => s + serialize(u.text).length, 0)),
+      cacheMB: mb(serialize([...cache]).length),
+    };
     const row = {
       files: n,
       date: new Date().toISOString().slice(0, 10),
-      totalMs: Date.now() - t0,
+      totalMs,
       timingsMs: a.timings,
       peakRssMB: Math.round(peak.rss / 1048576),
       peakHeapMB: Math.round(peak.heap / 1048576),
@@ -35,6 +46,7 @@ for (const n of sizes) {
       symbols: a.symbols.length,
       entries: a.entries.length,
       notices: a.notices.length,
+      storedMB: { ...stored, total: mb((stored.analysisMB + stored.sourcesMB + stored.cacheMB) * 1048576) },
     };
     console.log(JSON.stringify(row));
     const prev: unknown[] = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];

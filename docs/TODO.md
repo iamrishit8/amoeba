@@ -319,12 +319,22 @@ Started 2026-12-01 after the owner approved U4 and dropped M11. One commit + pus
 - Found on the way: a single corrupt ZIP entry or a cut-off download used to fail the whole archive; UTF-16 sources
   were skipped as binary; Latin-1 sources lost their accented characters
 
-**Slice 2: scale + performance**
-- [ ] Scale benchmark: 10k is done in Node and Chromium (U4, QUALITY.md); extend to 50k / 100k files and add IndexedDB size (`gen:synthetic`, `bench:scale`, `u3-perf` exist)
-- [ ] Focusing a node on a 500-node System map takes 0.8–1 s (worst frame, software paint). Options: render faded nodes as one layer, a smaller per-view node cap, or a cheaper focus style (D43, QUALITY.md)
-- [ ] Git stage memory (see M9 follow-ups) and time on 5k+ file repos with long histories
-- [ ] Performance: profile UI-thread helpers (D22). Move to the worker if a frame is >100 ms on the 50k repo;
-      virtualize long tables
+**Slice 2: scale + performance** ✅
+- [x] Scale benchmark at 1k / 10k / 50k / 100k files with stored IndexedDB size: linear, 38.7 s and 253 MB at 100k in
+      Node; 50k ready in 13–16 s in Chromium (QUALITY.md)
+- [x] System map focus: the reported 0.8–1 s was the harness double-tapping folders; with that fixed plus a light focus
+      above 200 nodes it is 83–133 ms. "Expand all" on a folder wider than the budget showed 3 nodes at 50k: now a
+      "+ N more" node, and a one-pass budget loop (D47)
+- [x] Git stage on 5k+ files with long history: synthetic 6 000-file / 1 500-commit repo (`gen:git-history`); found and
+      worked around isomorphic-git never caching pack objects (12.9 → 7.3 s for 500 commits, same live heap; D48)
+- [x] UI-thread helpers profiled on 50k (page tour in `u3-perf`): dependency matrix and export sections moved to the
+      worker and made cheaper; long tables stay capped (renames capped at 500) instead of virtualised (D47)
+- [x] Tests `m12-scale.test.ts` (wide folders, budget at 50k, LRU, packed repo = planted truth), `m12-scale.spec.ts`
+      (a 300-folder project opens on the map with a "+ more" group; export preview from the worker); docs, manual (map limits)
+- Follow-ups:
+  - [ ] System map first layout at 50k files is 98–141 ms once per visit (Cytoscape layout on the UI thread)
+  - [ ] Report the `readDepth` / `offsetCache` bug to isomorphic-git (D48) and drop `packcache.ts` once fixed upstream
+  - [ ] The parse cache is the biggest stored record (106 MB at 100k); consider not storing it above some size
 
 **Slice 3: browsers, polish, release**
 - [ ] Browser matrix check: Chrome, Firefox, Safari (folder picking, nested workers, File System Access fallback)

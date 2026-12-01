@@ -6,7 +6,8 @@ import { dirname, worstConf } from './util';
 export interface MapNode {
   id: string;
   label: string;
-  kind: 'dir' | 'file';
+  /** 'more' stands for the smaller children of a very wide directory, grouped into one node (M12). */
+  kind: 'dir' | 'file' | 'more';
   /** Enclosing expanded directory (compound parent), if any. */
   parent?: string;
   /** True for an expanded directory acting as a container. */
@@ -17,6 +18,8 @@ export interface MapNode {
   lang?: string;
   /** Index into Analysis.files for file nodes. */
   file?: number;
+  /** For a 'more' node: how many folders and files it stands for. */
+  hidden?: { dirs: number; files: number };
 }
 
 export interface MapEdge {
@@ -40,9 +43,12 @@ export interface MapView {
   /** Directories that had to be re-collapsed to respect the node budget. */
   collapsed: string[];
   visibleFiles: number;
+  /** File index → the id of the node that shows it (itself, a collapsed folder or a 'more' node). */
+  visibleOf: Map<number, string>;
 }
 
 export const DIR_PREFIX = 'dir:';
+export const MORE_PREFIX = 'more:';
 const ROOT = '';
 
 interface DirInfo {
@@ -109,34 +115,65 @@ function makeKeep(a: Analysis, filter: MapFilter): (i: number) => boolean {
   };
 }
 
+/**
+ * Most children one directory shows; the rest become a single "+N more" node. Without it a directory with more
+ * children than the whole budget (1 000 packages in a monorepo) could never be opened at all (M12, D47).
+ */
+export function wideLimit(maxNodes: number): number {
+  return Math.max(20, Math.floor(maxNodes / 2));
+}
+
 export function buildMapView(a: Analysis, expandedIn: Set<string>, filter: MapFilter = {}, maxNodes = 500): MapView {
   const keep = makeKeep(a, filter);
   const tree = buildTree(a, keep);
   const expanded = new Set([...expandedIn].filter((d) => tree.has(d)));
   expanded.add(ROOT);
   const collapsed: string[] = [];
+  const wide = wideLimit(maxNodes);
 
-  const count = (): number => {
-    let n = 0;
-    const walk = (d: string) => {
-      const info = tree.get(d)!;
-      n += info.files.length;
-      for (const sub of info.dirs) {
-        n++;
-        if (expanded.has(sub)) walk(sub);
-      }
-    };
-    walk(ROOT);
-    return n;
+  // Which children an expanded directory shows: expanded sub-folders first (so "locate" and the path finder can
+  // always reach a file), then the biggest folders, then the biggest files. Computed once per directory.
+  const shownCache = new Map<string, { dirs: string[]; files: number[]; moreDirs: string[]; moreFiles: number[] }>();
+  const shown = (d: string) => {
+    let s = shownCache.get(d);
+    if (s) return s;
+    const info = tree.get(d)!;
+    if (info.dirs.size + info.files.length <= wide) s = { dirs: [...info.dirs], files: info.files, moreDirs: [], moreFiles: [] };
+    else {
+      const room = wide - 1; // one slot for the "more" node
+      const dirs = [...info.dirs].sort((x, y) => Number(expandedIn.has(y)) - Number(expandedIn.has(x)) || tree.get(y)!.total - tree.get(x)!.total || tree.get(y)!.loc - tree.get(x)!.loc || (x < y ? -1 : 1));
+      const files = [...info.files].sort((x, y) => a.files[y].loc - a.files[x].loc || x - y);
+      const dn = Math.min(dirs.length, room);
+      const fn = Math.min(files.length, room - dn);
+      s = { dirs: dirs.slice(0, dn), files: files.slice(0, fn), moreDirs: dirs.slice(dn), moreFiles: files.slice(fn) };
+    }
+    shownCache.set(d, s);
+    return s;
   };
-  // Enforce the budget by re-collapsing the largest expanded directories, deepest first.
-  while (count() > maxNodes) {
-    const cands = [...expanded].filter((d) => d !== ROOT && isReachable(d, expanded));
-    if (cands.length === 0) break;
+  const width = (d: string) => {
+    const s = shown(d);
+    return s.dirs.length + s.files.length + (s.moreDirs.length + s.moreFiles.length > 0 ? 1 : 0);
+  };
+
+  // Enforce the budget by collapsing expanded directories, deepest first and widest first within a depth. One pass
+  // with a running count: by the time a directory is collapsed its deeper descendants already have been.
+  let count = 0;
+  const visibleExpanded = (d: string, fn: (x: string) => void) => {
+    fn(d);
+    for (const sub of shown(d).dirs) if (expanded.has(sub)) visibleExpanded(sub, fn);
+  };
+  visibleExpanded(ROOT, (d) => (count += width(d)));
+  if (count > maxNodes) {
+    const open = new Set<string>();
+    visibleExpanded(ROOT, (d) => open.add(d));
+    const cands = [...open].filter((d) => d !== ROOT);
     cands.sort((x, y) => y.split('/').length - x.split('/').length || childCount(tree.get(y)!) - childCount(tree.get(x)!));
-    const victim = cands[0];
-    expanded.delete(victim);
-    collapsed.push(victim);
+    for (const victim of cands) {
+      if (count <= maxNodes) break;
+      count -= width(victim);
+      expanded.delete(victim);
+      collapsed.push(victim);
+    }
   }
 
   const nodes: MapNode[] = [];
@@ -148,8 +185,8 @@ export function buildMapView(a: Analysis, expandedIn: Set<string>, filter: MapFi
   };
   const label = (d: string, parent: string) => (parent && d.startsWith(parent + '/') ? d.slice(parent.length + 1) : d) + '/';
   const walk = (d: string, parentId: string | undefined, parentDir: string) => {
-    const info = tree.get(d)!;
-    for (const sub of [...info.dirs].sort()) {
+    const s = shown(d);
+    for (const sub of [...s.dirs].sort()) {
       const si = tree.get(sub)!;
       const id = DIR_PREFIX + sub;
       if (expanded.has(sub)) {
@@ -165,11 +202,24 @@ export function buildMapView(a: Analysis, expandedIn: Set<string>, filter: MapFi
         assign(sub, id);
       }
     }
-    for (const i of info.files) {
+    for (const i of s.files) {
       const f = a.files[i];
       const id = 'file:' + f.path;
       nodes.push({ id, label: f.path.slice(f.path.lastIndexOf('/') + 1), kind: 'file', parent: parentId, files: 1, loc: f.loc, role: f.role, lang: f.lang, file: i });
       visibleOf.set(i, id);
+    }
+    if (s.moreDirs.length + s.moreFiles.length > 0) {
+      const id = MORE_PREFIX + d;
+      let files = s.moreFiles.length;
+      let loc = s.moreFiles.reduce((n, i) => n + a.files[i].loc, 0);
+      for (const sub of s.moreDirs) {
+        files += tree.get(sub)!.total;
+        loc += tree.get(sub)!.loc;
+        assign(sub, id);
+      }
+      for (const i of s.moreFiles) visibleOf.set(i, id);
+      const parts = [s.moreDirs.length ? `${s.moreDirs.length} folder${s.moreDirs.length === 1 ? '' : 's'}` : '', s.moreFiles.length ? `${s.moreFiles.length} file${s.moreFiles.length === 1 ? '' : 's'}` : ''].filter(Boolean);
+      nodes.push({ id, label: `+ ${parts.join(', ')}`, kind: 'more', parent: parentId, files, loc, hidden: { dirs: s.moreDirs.length, files: s.moreFiles.length } });
     }
   };
   walk(ROOT, undefined, ROOT);
@@ -188,20 +238,11 @@ export function buildMapView(a: Analysis, expandedIn: Set<string>, filter: MapFi
       cur.conf = worstConf(cur.conf, e.conf);
     } else agg.set(id, { id, source: s, target: t, count: 1, conf: e.conf });
   }
-  return { nodes, edges: [...agg.values()], collapsed, visibleFiles: nodes.filter((n) => n.kind === 'file').length };
+  return { nodes, edges: [...agg.values()], collapsed, visibleFiles: nodes.filter((n) => n.kind === 'file').length, visibleOf };
 }
 
 function childCount(d: DirInfo): number {
   return d.dirs.size + d.files.length;
-}
-
-function isReachable(d: string, expanded: Set<string>): boolean {
-  let p = dirname(d);
-  while (p !== ROOT) {
-    if (!expanded.has(p)) return false;
-    p = dirname(p);
-  }
-  return true;
 }
 
 /** Files (indexes) represented by a visible node. */

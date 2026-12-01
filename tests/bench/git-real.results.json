@@ -76,5 +76,55 @@
     "notes": [
       "History is long: only the most recent 2000 commits were analysed."
     ]
+  },
+  {
+    "repo": "git-history",
+    "date": "2026-12-01",
+    "maxGitCommits": 1500,
+    "files": 6030,
+    "gitBytesMB": 4.6,
+    "commits": 1500,
+    "truncated": false,
+    "snapshots": 4,
+    "authors": 5,
+    "cochangePairs": 1,
+    "hiddenCoupling": 1,
+    "hiddenWithDts": 0,
+    "hiddenTestToCode": 0,
+    "renames": 34,
+    "busFactor": 1,
+    "gitStageMs": 17007,
+    "totalMs": 19164,
+    "rssStartMB": 116,
+    "rssPeakMB": 611,
+    "heapPeakMB": 512,
+    "buffersPeakMB": 117,
+    "notes": []
+  },
+  {
+    "repo": "git-history",
+    "date": "2026-12-01",
+    "maxGitCommits": 500,
+    "files": 6030,
+    "gitBytesMB": 4.6,
+    "commits": 500,
+    "truncated": true,
+    "snapshots": 4,
+    "authors": 5,
+    "cochangePairs": 0,
+    "hiddenCoupling": 0,
+    "hiddenWithDts": 0,
+    "hiddenTestToCode": 0,
+    "renames": 6,
+    "busFactor": 2,
+    "gitStageMs": 7285,
+    "totalMs": 9382,
+    "rssStartMB": 116,
+    "rssPeakMB": 570,
+    "heapPeakMB": 318,
+    "buffersPeakMB": 80,
+    "notes": [
+      "History is long: only the most recent 500 commits were analysed."
+    ]
   }
 ]

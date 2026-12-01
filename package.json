@@ -19,7 +19,8 @@
     "predev": "node scripts/copy-assets.mjs",
     "prebuild": "node scripts/copy-assets.mjs",
     "bench:git": "vitest run tests/bench/git-real.test.ts",
-    "audit:contrast": "node scripts/contrast-audit.mjs"
+    "audit:contrast": "node scripts/contrast-audit.mjs",
+    "gen:git-history": "node scripts/gen-git-history.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

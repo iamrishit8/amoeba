@@ -6,6 +6,7 @@ import { moduleOf } from '../report';
 import type { Analysis, ArchSnapshot, CommitInfo, Finding, GitResult } from '../types';
 import { DEFAULT_IGNORE } from '../types';
 import { decodeText, looksBinary, tick } from '../util';
+import { boundPackCaches } from './packcache';
 import { MemFS } from './memfs';
 
 type Git = typeof import('isomorphic-git');
@@ -255,6 +256,8 @@ export async function analyzeGit(gitFiles: Map<string, Uint8Array>, a: Analysis,
   const max = a.options.maxGitCommits;
   const log = await git.log({ ...repo, ref: head, depth: max + 1 });
   if (log.length === 0) throw new Error('the repository has no commits');
+  // reading the log loaded the pack indexes: make them cache resolved objects (D48)
+  await boundPackCaches(repo.cache);
   const truncated = log.length > max;
   if (truncated) {
     log.length = max;
@@ -372,6 +375,7 @@ export async function analyzeGit(gitFiles: Map<string, Uint8Array>, a: Analysis,
   }).sort((x, y) => y.count * y.score - x.count * x.score).slice(0, 200);
 
   // architecture snapshots: HEAD, tagged commits and evenly spaced samples
+  await boundPackCaches(repo.cache); // the commit walk may have opened more packs
   const snapshots: ArchSnapshot[] = [];
   const chosen = new Map<string, { label: string; time: number }>();
   const short = (oid: string) => oid.slice(0, 7);
