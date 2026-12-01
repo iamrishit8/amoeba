@@ -6,6 +6,16 @@ Drop in a file, a folder or a ZIP and get an interactive explanation of an unfam
 what it is, how it is organised, how requests and data flow, what is risky, and why it appears to be
 built the way it is. **Everything runs in your browser. Your code never leaves your machine.**
 
+![Orientation: summary, size, and a treemap of the codebase](docs/screenshots/orientation.png)
+
+| | |
+|---|---|
+| ![System map: folders, files and the imports between them](docs/screenshots/map.png) | ![Dependencies: import loops and layering in a dependency matrix](docs/screenshots/deps.png) |
+| ![Flows: request paths from route to data](docs/screenshots/flows.png) | ![Data model in the dark theme](docs/screenshots/data-dark.png) |
+
+Every inferred fact says how sure it is (*resolved*, *heuristic* or *unresolved*) and links to the line it came from.
+The home page has a complete manual: what each page is for, how to read it, and what every term means.
+
 ## Run
 
 ```bash
@@ -16,16 +26,24 @@ npm run dev          # http://localhost:5173
 ## Build a static site
 
 ```bash
-npm run build        # outputs dist/ — deploy anywhere static (Vercel, GitHub Pages, S3 …)
+npm run build        # outputs dist/: deploy it to any static host
 npm run preview
 ```
+
+[docs/DEPLOY.md](docs/DEPLOY.md) covers hosting: HTTPS, caching, and a strict Content-Security-Policy
+(`connect-src 'self'`, so the browser itself blocks any request to another origin) that the test suite verifies.
 
 ## Test
 
 ```bash
 npm test             # unit + integration (Vitest)
-npm run test:e2e     # end-to-end (Playwright, needs: npx playwright install chromium)
+npm run test:e2e     # end-to-end in Chromium (needs: npx playwright install chromium)
+BROWSERS=all npm run test:e2e   # the same suite in Chromium, Firefox and WebKit (npx playwright install)
 ```
+
+Benchmarks (opt-in, numbers in [docs/QUALITY.md](docs/QUALITY.md)): `npm run bench:scale` (up to 100 000 files),
+`npm run bench:git` (git history), `PERF=1 npx playwright test u3-perf` (frame times),
+`SHOTS=1 npx playwright test docs-screenshots` (regenerates the README screenshots).
 
 ## Documentation
 
@@ -39,3 +57,4 @@ npm run test:e2e     # end-to-end (Playwright, needs: npx playwright install chr
 | [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Code style, UI system, code review checklist |
 | [docs/DEFINITION_OF_DONE.md](docs/DEFINITION_OF_DONE.md) | What "complete" means for a task or milestone |
 | [docs/QUALITY.md](docs/QUALITY.md) | Benchmarks and known limitations |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Hosting the static build, caching, security headers |

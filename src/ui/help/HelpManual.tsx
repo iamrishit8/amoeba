@@ -13,14 +13,36 @@ import { Schematic } from './Schematics';
 const sectionId = (id: string) => `help-${id}`;
 const pageId = (id: string) => `help-page-${id}`;
 
-/** Scrolls to an element of the manual (opening it when it is a collapsed page entry) and moves focus there. */
+/** The element that scrolls `el` (the app's `<main>`), or the document. */
+function scrollerOf(el: HTMLElement): HTMLElement {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return (document.scrollingElement as HTMLElement) ?? document.documentElement;
+}
+
+/**
+ * Scrolls to an element of the manual (opening it when it is a collapsed page entry) and moves focus there.
+ * WebKit (Safari) can ignore a smooth scroll inside the scrolling `<main>` after the window was resized, whether it comes
+ * from `scrollIntoView` or `scrollTo`; when the container has not moved shortly after, it jumps instead (M12 browser
+ * matrix; Chromium and Firefox are fine).
+ */
 function goTo(id: string) {
   return (e: MouseEvent) => {
     e.preventDefault();
     const el = document.getElementById(id);
     if (!el) return;
     if (el instanceof HTMLDetailsElement) el.open = true;
-    el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    const box = scrollerOf(el);
+    const boxTop = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
+    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    const top = box.scrollTop + el.getBoundingClientRect().top - boxTop - margin;
+    const target = Math.max(0, top);
+    const from = box.scrollTop;
+    box.scrollTo({ top: target, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    // WebKit can ignore a smooth scroll after the window was resized: if nothing moved, jump there instead
+    if (Math.abs(target - from) > 2) setTimeout(() => box.scrollTop === from && box.scrollTo({ top: target }), 250);
     el.focus({ preventScroll: true });
   };
 }

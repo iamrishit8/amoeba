@@ -542,3 +542,21 @@ D18–D24 record choices that were already in the code but never written down.
 - **Alternatives rejected:** Our own tree walker with an oid cache (still pays the delta chain on every new object);
   patching `node_modules` (lost on install); an unbounded cache (holds the whole unpacked repository); reporting it
   upstream only (worth doing too, but users need the speed now; noted in TODO).
+
+## D49: Release hardening: worker heartbeat + watchdog, a verified strict CSP, no inline script
+- **Date / phase:** 2026-12-02 · M12 (slice 3) · **Status:** Accepted
+- **Context:** The browser matrix showed that WebKit sends no `error` event when a worker dies, so the only crash signal
+  the client listened for never came. A deploy guide needs a security policy someone can copy with confidence, and the
+  inline theme script in `index.html` would have forced an `'unsafe-inline'` or hash exception into it.
+- **Decision:** The coordinator worker posts `{ id: 0, kind: 'alive' }` every 2 s; the client records the time of every
+  message and, while a call is pending, fails it after 30 s of silence ("stopped responding"). A watchdog tick that
+  arrives far later than scheduled (the machine slept) restarts the clock instead. The theme script moved to
+  `public/theme-boot.js` (still a blocking classic script, so no flash of the wrong theme). `docs/DEPLOY.md` holds the
+  recommended policy in a ```csp block; `m12-deploy.spec.ts` reads it from there and runs the app under it in all three
+  engines, and a negative control (a weaker policy) was confirmed to fail that test.
+- **Why:** "Never a stuck spinner" must hold in every browser, not only where `error` fires. A policy with
+  `connect-src 'self'` turns the privacy promise into something the browser enforces; testing it from the doc keeps
+  the two from drifting.
+- **Alternatives rejected:** Per-call timeouts (an honest 100 000-file analysis can take minutes; silence, not duration,
+  is the signal); ping/pong on demand (more protocol for the same result); an inline-script hash in the policy (breaks on
+  any edit of the script).

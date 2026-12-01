@@ -34,7 +34,9 @@ test('cancel mid-run: back to Home with no error, and the next analysis works', 
 
 test('worker crash mid-run: a plain-language error, nothing stuck, and the next analysis works', async ({ page }) => {
   // Record every Worker the page creates so the test can kill one the way the browser does on out-of-memory.
+  // WebKit sends no `error` event for a dead worker; the client's watchdog catches that (lowered here from 30 s).
   await page.addInitScript(() => {
+    (globalThis as unknown as { __amoebaWorkerTimeoutMs: number }).__amoebaWorkerTimeoutMs = 3000;
     const W = window.Worker;
     const made: Worker[] = [];
     (window as unknown as { __workers: Worker[] }).__workers = made;
@@ -54,7 +56,7 @@ test('worker crash mid-run: a plain-language error, nothing stuck, and the next 
       w.dispatchEvent(new ErrorEvent('error', { message: 'Out of memory' }));
     }
   });
-  await expect(page.getByTestId('error-banner')).toContainText('stopped unexpectedly');
+  await expect(page.getByTestId('error-banner')).toContainText(/stopped (unexpectedly|responding)/);
   await expect(page.getByTestId('progress')).toHaveCount(0);
   await expectHomeUsable(page);
 });

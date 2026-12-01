@@ -205,6 +205,32 @@ See the latest count in TODO.md "Now"; all suites pass at every commit.
   until it is rebuilt (e.g. filter change).
 - Below 900 px the side nav is an icon rail (labels in tooltips); below 1100 px the source panel overlays the view.
   Phone widths are usable but not designed for (dense tables scroll).
+- The System map fits the whole graph on first view. On small projects that is often below the zoom at which labels are
+  drawn (fit zoom 0.2–0.6 on the fixtures and the sample, any fcose settings tried; labels need ≈ 0.52), so the first
+  view shows unlabelled boxes until you zoom in. Unchanged since U3; a "readable fit" is an open owner question (TODO).
+
+### Browsers (M12, 2026-12-02)
+
+`BROWSERS=all npm run test:e2e` runs the whole suite in Playwright's Chromium, Firefox and WebKit (Safari's engine):
+173 passed, 10 skipped (the opt-in frame-time and screenshot specs in each engine; the Chromium-only quota override and
+File System Access tests in the other two).
+`m12-browsers.spec.ts` covers folder picking both ways (File System Access in Chromium; the `<input webkitdirectory>`
+fallback everywhere) and checks that the nested parse and L2 workers produce results; `m12-deploy.spec.ts` runs the app
+under the recommended Content-Security-Policy in all three.
+
+Found and fixed:
+- **WebKit fires no `error` event for a dead worker**, so a worker killed for memory would leave the progress panel
+  spinning forever. The coordinator now sends a heartbeat every 2 s and the client fails pending calls after 30 s of
+  silence (D49).
+- **WebKit ignored the manual's smooth scroll after a window resize** (both `scrollIntoView` and `scrollTo`): the links
+  now jump when the scroll container has not moved after 250 ms.
+- Test-only: handing a Cytoscape collection back from `page.evaluate` made Firefox's and WebKit's automation serialise
+  the whole cyclic graph until it ran out of memory; `page.pdf` is Chromium-only.
+
+Not covered: Playwright's WebKit is close to Safari but not Safari itself (no real Safari run was possible here); dragging
+a folder onto the drop zone (`webkitGetAsEntry`) cannot be scripted in any engine and was checked only by hand in
+earlier milestones; re-reading a stored project's folder without picking it again needs the File System Access API
+(Chromium-based browsers only), elsewhere the stored copy of the sources is used.
 
 ### Git (M9)
 - Commit walk is capped (`maxGitCommits`, default 500, most recent first); at most 10 snapshots (4 on projects with

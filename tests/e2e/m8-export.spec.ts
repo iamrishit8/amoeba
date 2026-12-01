@@ -30,7 +30,7 @@ test('export: Markdown, Notion ZIP and JSON downloads; section selection', async
   expect(data.routes.length).toBe(7);
 });
 
-test('print view: report renders, every Mermaid diagram becomes SVG, print stylesheet hides chrome', async ({ page }) => {
+test('print view: report renders, every Mermaid diagram becomes SVG, print stylesheet hides chrome', async ({ page, browserName }) => {
   await analyzeFixture(page, 'nestjs-prisma');
   await openTab(page, 'export');
   const report = page.getByTestId('report');
@@ -48,6 +48,9 @@ test('print view: report renders, every Mermaid diagram becomes SVG, print style
   await expect(page.getByTestId('tab-export')).toBeHidden();
   await expect(page.getByTestId('export-md')).toBeHidden();
   await expect(report).toBeVisible();
-  const pdf = await page.pdf({ format: 'A4' });
-  expect(pdf.length).toBeGreaterThan(20_000);
+  // Playwright can only print to PDF from Chromium; the print stylesheet itself is checked above in every engine
+  if (browserName === 'chromium') {
+    const pdf = await page.pdf({ format: 'A4' });
+    expect(pdf.length).toBeGreaterThan(20_000);
+  }
 });

@@ -30,6 +30,9 @@ core ──► core            (never ui, store, workers, db, DOM)
 - If you can't determine something, emit `unresolved` with the reason; don't drop it and don't guess.
 - New analysis = a new `Stage` in `stages.ts`. Don't bolt work onto an existing stage.
 - Bound everything: caps on list sizes, depth limits, time budgets. When a cap is hit, record a notice.
+- Playwright: never return a Cytoscape object (or anything with cycles) from `page.evaluate`; Firefox and WebKit try
+  to serialise it and run out of memory. Wrap the body in braces and return plain values. Use `browserName` to skip
+  only what an engine cannot do (`page.pdf`, CDP).
 - UI-side helpers must fit a frame (≤ 100 ms) on the 50 000-file synthetic project (`PERF=1 PERF_FILES=50000 npx playwright
   test u3-perf` reports the longest task per page). If one does not, compute it in the worker and read it with
   `useWorkerQuery` (D47). Split paths once per file, not once per lookup.

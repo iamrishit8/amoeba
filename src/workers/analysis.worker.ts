@@ -156,6 +156,9 @@ const handlers: { [K in keyof Requests]: (req: Requests[K]['req'], emit: (e: Wor
   },
 };
 
+// Heartbeat: heavy work runs in nested workers or yields (`tick`), so this keeps firing while the coordinator is healthy.
+setInterval(() => post({ id: 0, kind: 'alive' }), 2000);
+
 self.onmessage = async (e: MessageEvent<RpcRequest>) => {
   const { id, type, payload } = e.data;
   try {

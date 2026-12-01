@@ -111,6 +111,8 @@ on the next request. Nothing partial is persisted.
 A worker that dies on its own (out of memory, a crash in WASM) fires `error` on the UI side: `client.ts` rejects every
 pending call with "The analysis worker stopped unexpectedly…", drops the worker, and the next call starts a fresh one.
 The store shows that message in the error banner and returns to Home (covered by `m12-robustness.spec.ts`).
+WebKit sends no `error` event for a dead worker, so the client also runs a watchdog while a call is pending: no message
+at all (the coordinator's 2 s heartbeat included) for 30 s fails the call with "stopped responding" (D49).
 
 ## 9. Decisions and onboarding (M10)
 

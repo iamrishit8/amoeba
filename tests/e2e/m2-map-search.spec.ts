@@ -11,7 +11,11 @@ test('system map renders clusters, filters by confidence, shows details', async 
   expect(counts.edges).toBeGreaterThan(10);
 
   // details panel: select a file node
-  await page.evaluate(() => (window as any).__cy.$id('file:src/users/users.service.ts').emit('tap'));
+  // return nothing: handing a Cytoscape collection back to Playwright makes Firefox and WebKit serialise the whole
+  // cyclic graph until they run out of memory (found in the M12 browser matrix)
+  await page.evaluate(() => {
+    (window as any).__cy.$id('file:src/users/users.service.ts').emit('tap');
+  });
   await expect(page.getByTestId('map-details')).toContainText('src/users/users.service.ts');
   await expect(page.getByTestId('map-deps')).toContainText('src/prisma/prisma.service.ts');
   await expect(page.getByTestId('map-dependents')).toContainText('src/users/users.controller.ts');

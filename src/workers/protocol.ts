@@ -31,6 +31,8 @@ export interface RpcRequest {
 }
 
 export type RpcResponse =
+  /** Heartbeat (every 2 s): lets the UI notice a worker that died without an `error` event (WebKit, M12). */
+  | { id: 0; kind: 'alive' }
   | { id: number; kind: 'event'; event: WorkerEvent }
   | { id: number; kind: 'result'; data: unknown }
   | { id: number; kind: 'error'; message: string; userFacing: boolean };
