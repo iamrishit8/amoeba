@@ -82,7 +82,7 @@ export interface Section {
 
 export const SECTIONS: Section[] = [
   { id: 'quick-start', label: 'Quick start', title: 'Quick start', intro: 'From a folder on your disk to your first answer in about a minute.' },
-  { id: 'routes', label: 'Reading a codebase', title: 'Reading a codebase with imex', intro: 'Pick the goal that matches yours and follow the pages in that order.' },
+  { id: 'routes', label: 'Reading a codebase', title: 'Reading a codebase with amoeba', intro: 'Pick the goal that matches yours and follow the pages in that order.' },
   { id: 'pages', label: 'Pages', title: 'Page by page', intro: 'What each page shows, the question it answers, how to read it and how far to trust it. Every entry ends with a short example you can repeat on the sample project.' },
   { id: 'terms', label: 'Terms', title: 'Terminology', intro: 'Every word the app uses, in plain English. Type to filter.' },
   { id: 'shortcuts', label: 'Shortcuts', title: 'Controls and shortcuts', intro: 'Keys, mouse actions and settings.' },
@@ -92,7 +92,7 @@ export const SECTIONS: Section[] = [
 // ── Quick start ────────────────────────────────────────────────────────────────────────────────────
 export const QUICK_START: { title: string; text: string }[] = [
   { title: 'Drop something in', text: 'Drag a project folder, a ZIP or a single file onto the drop zone, or use “Choose folder”, “Choose files or ZIP” or “Try a sample project”. A folder or ZIP gives you every page. A single file opens in File Mode: only the pages that make sense for one file are shown.' },
-  { title: 'Include the .git folder if you can', text: 'History, ownership and “how did this get here” need the hidden .git folder. If it is inside what you drop, imex reads it in your browser. If it is not, everything else still works and the History page tells you so.' },
+  { title: 'Include the .git folder if you can', text: 'History, ownership and “how did this get here” need the hidden .git folder. If it is inside what you drop, amoeba reads it in your browser. If it is not, everything else still works and the History page tells you so.' },
   { title: 'Watch the progress bar', text: 'Analysis runs in steps: Read files → Parse → Graph → Detect → Schema → Health → History → Decisions. The coloured tiles are your files, filling in as they are read. Pages appear as soon as their data is ready, so you can start reading before the last step finishes.' },
   { title: 'Start on Orientation, then Onboarding', text: 'Orientation says what the project is, how big it is, where it starts and which files to read first. Onboarding turns that into a first-week plan: reading order, how to run it, and the project’s own vocabulary.' },
   { title: 'Open the source from anywhere', text: 'Every file name and file:line you see is a link. Clicking it opens the code in a panel on the right, scrolled to the line. Nothing is hidden behind a summary: you can always check the original.' },
@@ -176,9 +176,9 @@ export const PAGES: PageEntry[] = [
     shows: 'A first-week checklist, a reading path through the code, how to run the project (commands copied from the repo, with where each came from), and a glossary of the project’s own words.',
     question: 'If I started on this project on Monday, what should I do and read?',
     use: [
-      'Tick checklist items as you go. Ticks are kept in this browser only. “Open in imex” on an item jumps to the page that helps.',
+      'Tick checklist items as you go. Ticks are kept in this browser only. “Open in amoeba” on an item jumps to the page that helps.',
       'Follow the reading path from the top: it goes from the docs and the entry point through routes and data to the rough edges.',
-      'In “How to run it”, a command copied from a file is resolved and links to that file. A command imex worked out from a manifest is marked heuristic, so check it. Use the copy button to take one.',
+      'In “How to run it”, a command copied from a file is resolved and links to that file. A command amoeba worked out from a manifest is marked heuristic, so check it. Use the copy button to take one.',
       'Filter the glossary to find what a term in the code means.',
     ],
     read: {
@@ -186,7 +186,7 @@ export const PAGES: PageEntry[] = [
       worry: 'Run commands that are all heuristic, or an empty “how to run” section: the project may have no written setup, so ask someone.',
     },
     sure: 'Anything copied from a file is resolved. Conventional commands derived from a manifest, the ranking of the reading path and the pacing of the checklist are heuristic.',
-    limits: 'imex never runs anything. Example environment values come only from template files such as .env.example; a real .env contributes names, never values. Projects analysed before this page existed need “Re-analyze”.',
+    limits: 'amoeba never runs anything. Example environment values come only from template files such as .env.example; a real .env contributes names, never values. Projects analysed before this page existed need “Re-analyze”.',
     controls: ['onboarding-checklist', 'onboarding-path', 'onboarding-run', 'run-command', 'onboarding-glossary', 'glossary-term'],
     example: {
       start: SAMPLE,
@@ -294,7 +294,7 @@ export const PAGES: PageEntry[] = [
       worry: 'Decisions marked unresolved (worth asking a teammate), observations that contradict the decision, or no stated reason for a big choice.',
     },
     sure: 'A decision record (ADR) the team wrote is resolved. An inferred decision takes the weakest confidence of what it claims. Reasons are never invented: they are quotes with a file and line.',
-    limits: 'imex can say what the code shows, not what was in people’s heads. “No recognised authentication” means imex found none it knows, not that none exists.',
+    limits: 'amoeba can say what the code shows, not what was in people’s heads. “No recognised authentication” means amoeba found none it knows, not that none exists.',
     controls: ['decision-filters', 'decision-list', 'decision-item', 'decision-detail', 'decision-evidence', 'decision-why', 'decision-observed', 'decision-tradeoffs'],
     example: {
       start: SAMPLE,
@@ -475,7 +475,7 @@ export const PAGES: PageEntry[] = [
       worry: 'A preview with the note that analysis is still running: wait until it finishes for a complete export.',
     },
     sure: 'The report keeps every fact’s confidence label, so a reader can tell exact from inferred.',
-    limits: 'The export is a snapshot of what imex worked out, with the same limits as the pages it came from.',
+    limits: 'The export is a snapshot of what amoeba worked out, with the same limits as the pages it came from.',
     controls: ['export-sections', 'export-md', 'export-notion', 'export-pdf', 'export-json', 'report'],
     example: {
       start: SAMPLE,
@@ -488,7 +488,7 @@ export const PAGES: PageEntry[] = [
   },
   {
     id: 'file-mode', title: 'File Mode (a single file)', group: 'Special',
-    shows: 'When you drop one file, imex shows only the pages that make sense for it: Orientation, Health, File (symbols with an internal call graph and a template-written explanation), Search and Export.',
+    shows: 'When you drop one file, amoeba shows only the pages that make sense for it: Orientation, Health, File (symbols with an internal call graph and a template-written explanation), Search and Export.',
     question: 'What does this one file do?',
     use: [
       'Read the template-generated explanation, then the internal call graph to see which functions call which.',
@@ -517,11 +517,11 @@ export const PAGES: PageEntry[] = [
 export const TERMS: Term[] = [
   { id: 'resolved', term: 'resolved', def: CONFIDENCE_HELP.resolved, where: 'Badges beside every inferred fact; solid arrows on graphs.', why: 'You can rely on it as much as you rely on the compiler or the file it was read from.' },
   { id: 'heuristic', term: 'heuristic', aliases: ['inferred', 'guess'], def: CONFIDENCE_HELP.heuristic, where: 'Badges; dashed arrows and dashed cards.', why: 'A good lead, not proof. Open the linked source before acting on it.' },
-  { id: 'unresolved', term: 'unresolved', aliases: ['unknown', 'could not determine'], def: CONFIDENCE_HELP.unresolved, where: 'Badges; dotted arrows; the “Could not determine” count on Decisions.', why: 'imex would rather say “I could not tell” than guess. These are the places to ask a person.' },
-  { id: 'confidence', term: 'confidence', def: 'How sure imex is about a fact: resolved, heuristic or unresolved. Every inferred fact also has a source location.', where: 'Everywhere.', why: 'It tells you how much to trust each statement.' },
+  { id: 'unresolved', term: 'unresolved', aliases: ['unknown', 'could not determine'], def: CONFIDENCE_HELP.unresolved, where: 'Badges; dotted arrows; the “Could not determine” count on Decisions.', why: 'amoeba would rather say “I could not tell” than guess. These are the places to ask a person.' },
+  { id: 'confidence', term: 'confidence', def: 'How sure amoeba is about a fact: resolved, heuristic or unresolved. Every inferred fact also has a source location.', where: 'Everywhere.', why: 'It tells you how much to trust each statement.' },
   { id: 'l0', term: 'L0 analysis', aliases: ['level 0'], def: 'The first, fastest level: it lists files, sizes, languages and manifest facts (package.json and similar) without reading the code in depth.', where: 'Orientation, shown first while deeper analysis runs.', why: 'It lets you start reading within seconds.' },
   { id: 'l1', term: 'L1 analysis', aliases: ['level 1', 'tree-sitter'], def: 'Reads the code’s structure with a syntax parser (tree-sitter) for 13 languages and links files by names and conventions.', where: 'Everything for non-TypeScript/JavaScript code.', why: 'Good coverage across languages, but links are best guesses, so they are heuristic.' },
-  { id: 'l2', term: 'L2 analysis', aliases: ['level 2', 'compiler'], def: 'For TypeScript and JavaScript, uses the real TypeScript compiler to resolve imports and references exactly.', where: 'TypeScript and JavaScript projects: solid arrows, exact References.', why: 'The most trustworthy level. It is also how imex measures how good L1 is.' },
+  { id: 'l2', term: 'L2 analysis', aliases: ['level 2', 'compiler'], def: 'For TypeScript and JavaScript, uses the real TypeScript compiler to resolve imports and references exactly.', where: 'TypeScript and JavaScript projects: solid arrows, exact References.', why: 'The most trustworthy level. It is also how amoeba measures how good L1 is.' },
   { id: 'file-mode', term: 'File Mode', aliases: ['single file'], def: 'What happens when you drop one file: only the pages that make sense for a single file are shown.', where: 'Top bar badge; navigation note.', why: 'Architecture needs more than one file, so those pages are hidden rather than empty.' },
   { id: 'coverage', term: 'coverage', aliases: ['skipped files'], def: 'How much of what you dropped was actually analysed. Skipped files (too large, binary, minified, generated, ignored) are listed with a reason.', where: 'Orientation → “Coverage and skipped files”.', why: 'A result can only be as complete as its coverage.' },
   { id: 'notice', term: 'notice', aliases: ['warning'], def: 'A message that a step hit a limit or failed and the analysis carried on without it.', where: 'Orientation, under the summary.', why: 'A missing section is explained instead of silently absent.' },
@@ -548,7 +548,7 @@ export const TERMS: Term[] = [
   { id: 'co-change', term: 'co-change', aliases: ['change together'], def: 'Two files that keep appearing in the same commits.', where: 'History → “Files that change together”.', why: 'Shows coupling that no import reveals.' },
   { id: 'hidden-coupling', term: 'hidden coupling', def: 'A co-changing pair with no import path between them within four steps (for a test and the code it exercises, any path counts).', where: 'History badge and filter.', why: 'These pairs are surprises: people must remember to change both. Heuristic.' },
   { id: 'bus-factor', term: 'bus factor', aliases: ['truck factor', 'ownership'], def: 'The fewest people who together wrote the main share of the files. Low means few people hold the knowledge.', where: 'History → Ownership.', why: 'If one of them leaves, who can maintain it?' },
-  { id: 'snapshot', term: 'snapshot', aliases: ['time-travel'], def: 'A picture of the architecture at one point in history. imex takes up to ten (the first commit, recent tags, and the latest) and lets you compare any two.', where: 'History → “Architecture over time”.', why: 'See how the structure grew, and which modules were added or dropped.' },
+  { id: 'snapshot', term: 'snapshot', aliases: ['time-travel'], def: 'A picture of the architecture at one point in history. amoeba takes up to ten (the first commit, recent tags, and the latest) and lets you compare any two.', where: 'History → “Architecture over time”.', why: 'See how the structure grew, and which modules were added or dropped.' },
   { id: 'blast-radius', term: 'blast radius', aliases: ['affected files'], def: 'Everything a change could reach: the files that depend on it, directly and through other files, and the entry points and tests among them.', where: 'Impact.', why: 'Tells you how careful to be, and which tests to run.' },
   { id: 'risk-score', term: 'risk score', def: 'A number from 0 to 100 on the Impact page, built from visible factors (dependents, entry points, complexity, tests). A rule of thumb, not a prediction.', where: 'Impact.', why: 'A quick way to compare changes. The factors are listed beside it.' },
   { id: 'treemap', term: 'treemap', def: 'A picture where every box is a file and its area is its size in lines; folders are groups of boxes.', where: 'Orientation.', why: 'Shows where the code lives and which parts are large.' },
@@ -560,7 +560,7 @@ export const TERMS: Term[] = [
   { id: 'glossary-term', term: 'glossary term', def: 'A word that matters in this project (an entity, a route noun or something used across several files), with where it appears.', where: 'Onboarding → Glossary.', why: 'The project’s own vocabulary, for newcomers.' },
   { id: 'reading-path', term: 'reading path', def: 'A suggested order for reading the code, from documentation and the entry point through routes and data to rough edges.', where: 'Onboarding.', why: 'Saves choosing where to start.' },
   { id: 'source-panel', term: 'source panel', def: 'The code preview that slides in from the right when you click a file or file:line.', where: 'Any page with a file link.', why: 'Lets you check any claim against the real code.' },
-  { id: 'reanalyze', term: 'Re-analyze', def: 'Run the analysis again on a stored project. If the browser still has access to the folder it is re-read; otherwise the stored copy is used. Unchanged files are not re-parsed.', where: 'Home → Stored projects.', why: 'Picks up new files or new features of imex.' },
+  { id: 'reanalyze', term: 'Re-analyze', def: 'Run the analysis again on a stored project. If the browser still has access to the folder it is re-read; otherwise the stored copy is used. Unchanged files are not re-parsed.', where: 'Home → Stored projects.', why: 'Picks up new files or new features of amoeba.' },
 ];
 
 // ── Controls and shortcuts ─────────────────────────────────────────────────────────────────────────
@@ -574,8 +574,8 @@ export const SHORTCUTS: { keys: string; does: string }[] = [
   { keys: 'Any file or file:line', does: 'Open the source panel at that line. The ✕ in the panel closes it.' },
   { keys: 'Picture / table', does: 'Switch a picture to the plain table with the same numbers.' },
   { keys: 'Moon / sun button', does: 'Switch between light and dark themes. The choice is remembered in this browser.' },
-  { keys: 'imex logo', does: 'Return to Home (this page) from an open project. Your stored projects are here.' },
-  { keys: 'Reduced motion', does: 'If your system asks for reduced motion, imex turns animations off. Everything still works, only without movement.' },
+  { keys: 'amoeba logo', does: 'Return to Home (this page) from an open project. Your stored projects are here.' },
+  { keys: 'Reduced motion', does: 'If your system asks for reduced motion, amoeba turns animations off. Everything still works, only without movement.' },
   { keys: 'Analysis settings (Home)', does: 'Ignore list in .gitignore syntax, whether to respect .gitignore files, the per-file size cap and parse timeout. Changes apply to the next analysis.' },
   { keys: 'Keep for (Home)', does: 'How long stored projects are kept: 1, 7 or 30 days, or until cleared.' },
 ];
@@ -586,8 +586,8 @@ export const LIMITS: { title: string; items: string[] }[] = [
     title: 'What stays on your machine',
     items: [
       'Everything. Files are read in this browser tab and analysed in background workers in the same tab. No code, file names or usage data are sent anywhere, and there is no telemetry.',
-      'The fonts and all the code of imex are bundled with the page, so after the first load it also works offline.',
-      'If a future feature sends anything off your machine (for example optional AI help), it will be off by default, clearly labelled, and the “100% local” indicator at the top will change.',
+      'The fonts and all the code of amoeba are bundled with the page, so after the first load it also works offline.',
+      'amoeba has no AI features and no accounts. Nothing it does needs a network connection after the page has loaded.',
     ],
   },
   {
@@ -596,13 +596,13 @@ export const LIMITS: { title: string; items: string[] }[] = [
       'The analysis, and the source text for previews, are kept in your browser’s IndexedDB so projects survive a refresh. Your theme choice and checklist ticks are in local storage.',
       'Stored projects appear under “Stored projects” on this page, with their size and when they expire. “Keep for” sets the retention.',
       'Delete removes one project. “Clear all data” removes everything. Clearing site data in your browser does the same.',
-      'If the browser’s storage is full, imex keeps the analysis but not the source text, and tells you that previews are missing.',
+      'If the browser’s storage is full, amoeba keeps the analysis but not the source text, and tells you that previews are missing.',
     ],
   },
   {
     title: 'Why a result can be wrong',
     items: [
-      'imex reads code without running it. It cannot see what only happens at runtime: dynamic imports, reflection, dependency injection, generated code, configuration that changes behaviour.',
+      'amoeba reads code without running it. It cannot see what only happens at runtime: dynamic imports, reflection, dependency injection, generated code, configuration that changes behaviour.',
       'Anything inferred from names, folders or patterns is heuristic and says so. Heuristic edges in languages other than TypeScript and JavaScript can be false positives.',
       'Counts (lines, commits, complexity) are exact. What they suggest (hotspot, hidden coupling, risk) is a signal to check.',
       'Doubt a result when: it has a heuristic or unresolved badge and matters to a decision, it contradicts what you know, or the page shows a notice or truncation message.',
@@ -614,9 +614,9 @@ export const LIMITS: { title: string; items: string[] }[] = [
       'Nothing was found: check Orientation → “Coverage and skipped files”. The ignore list, the size cap or a wrong folder may have excluded your code.',
       'Everything is heuristic: the project is probably not TypeScript or JavaScript. That is expected; open the linked source for anything that matters.',
       'No History page content: the .git folder was not included. Drop the project folder with .git, or a ZIP that contains it.',
-      'No entry points, data model or decisions: the framework or ORM may not be one imex recognises. The pages say what they looked for.',
+      'No entry points, data model or decisions: the framework or ORM may not be one amoeba recognises. The pages say what they looked for.',
       'Big projects: very large folders stay collapsed on the map, and long lists show the top rows with a “show more”. Analysis of tens of thousands of files can take a while; the progress bar shows where it is.',
-      'A project analysed with an older version of imex: use “Re-analyze” under Stored projects to get newer pages.',
+      'A project analysed with an older version of amoeba: use “Re-analyze” under Stored projects to get newer pages.',
     ],
   },
 ];

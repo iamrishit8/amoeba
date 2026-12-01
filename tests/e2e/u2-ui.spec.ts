@@ -2,10 +2,10 @@
 import { expect, test } from '@playwright/test';
 import { analyzeFixture, openTab } from './util';
 
-test('home: imex branding and the bundled sample project', async ({ page }) => {
+test('home: amoeba branding and the bundled sample project', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle(/imex/);
-  await expect(page.getByTestId('home-link')).toContainText('imex');
+  await expect(page).toHaveTitle(/amoeba/);
+  await expect(page.getByTestId('home-link')).toContainText('amoeba');
   await expect(page.getByTestId('privacy-pill')).toContainText('100% local');
   await page.getByTestId('sample-project').click();
   await expect(page.getByTestId('project-name')).toHaveText('sample-express-api');
@@ -21,7 +21,12 @@ test('theme: toggle persists under the new key and the pre-rename key is still h
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.getByTestId('theme-toggle').click();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
-  expect(await page.evaluate(() => localStorage.getItem('imex-theme'))).toBe('light');
+  expect(await page.evaluate(() => localStorage.getItem('amoeba-theme'))).toBe('light');
+  // the key from the imex era is honoured too (D44)
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('imex-theme', 'dark'); });
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await page.getByTestId('theme-toggle').click();
   // colours are tokens: the page background follows the theme
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe('rgb(250, 249, 245)');

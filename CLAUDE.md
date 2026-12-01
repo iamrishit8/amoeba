@@ -1,4 +1,4 @@
-# imex: codebase explainer (formerly C-Ray)
+# amoeba: codebase explainer (formerly imex, and C-Ray before that)
 
 A static web app that explains an unfamiliar codebase (structure, request flows, data model, risk,
 history) **entirely in the browser**. The user drops a file, folder or ZIP; nothing leaves the machine.
@@ -44,7 +44,8 @@ npm run bench:l1l2   # L1 vs L2 accuracy → tests/bench/l1-vs-l2.results.json
 ## Non-negotiable rules
 
 - **Privacy:** no network calls with user code or metadata. The service worker ignores cross-origin requests. Any future
-  opt-in network feature (AI, M11) must be off by default, clearly labelled, and must change the "100% local" indicator.
+  opt-in network feature must be off by default, clearly labelled, and must change the "100% local" indicator
+  (the planned AI feature, M11, was dropped: D45).
 - **`src/core` is isomorphic:** no DOM, no `window`, no React. It must run in Node so tests exercise real code.
 - **Never block the UI thread** with analysis. Heavy work runs in `src/workers`; UI-side helpers in core
   (impact, flow tracing, map view) must stay cheap and bounded.

@@ -19,7 +19,7 @@ function adrDecision(p: ParsedAdr): Decision {
     why: p.context ? { text: p.context.text, conf: 'resolved', file: p.file, line: p.context.line } : undefined,
     observed: [
       ...(retired ? [{ text: `Status is "${p.status}": this decision may no longer apply.`, conf: 'resolved' as const, file: p.file, line: 1 }] : []),
-      { text: 'This is the team\'s own record. imex has not checked that the code still follows it.', conf: 'unresolved' as const },
+      { text: 'This is the team\'s own record. amoeba has not checked that the code still follows it.', conf: 'unresolved' as const },
     ],
     adr: { status: p.status, date: p.date, number: p.number },
   };

@@ -63,7 +63,7 @@ export function Home() {
           <div className="label">Codebase explainer · runs in your browser</div>
           <h1 className="mt-2 text-[34px] font-medium leading-[1.1] tracking-[-0.04em] md:text-[40px]">Understand an unfamiliar codebase.</h1>
           <p className="mt-3 text-[14px] muted">
-            Drop a file, a folder or a ZIP. imex maps the structure, traces request flows, reconstructs the data model, reads the git history and flags risky spots,
+            Drop a file, a folder or a ZIP. amoeba maps the structure, traces request flows, reconstructs the data model, reads the git history and flags risky spots,
             with a confidence level and a source location for every inferred fact. Your code never leaves this tab.
           </p>
         </div>

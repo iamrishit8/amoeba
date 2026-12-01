@@ -151,7 +151,7 @@ function framework(c: Ctx): Decision | null {
     if (cur) cur.evidence.push(...f.evidence.slice(0, 2));
     else fw.set(f.id, { id: f.id, name: f.name, conf: f.conf, evidence: f.evidence.slice(0, 3) });
   }
-  // 'php-pages' is imex's own label for scripts served directly (D17), not a framework someone chose
+  // 'php-pages' is amoeba's own label for scripts served directly (D17), not a framework someone chose
   const list = [...fw.values()].filter((f) => f.id !== 'php-pages');
   const http = a.routes.filter((r) => r.kind === 'http' || r.kind === 'page');
   if (list.length === 0) {
@@ -356,7 +356,7 @@ function authentication(c: Ctx): Decision | null {
       id: 'auth', title: 'Authentication and access control', category: 'Security',
       decision: 'No authentication mechanism was recognised.', conf: 'unresolved',
       evidence: http.slice(0, 2).map((r) => ev(r.file, r.line, `${r.method} ${r.path} has no recognised auth middleware`)),
-      observed: [{ text: 'Either the API is open, or access control uses a pattern imex does not recognise (custom code, a gateway or reverse proxy in front). Worth confirming before exposing it.', conf: 'unresolved' }],
+      observed: [{ text: 'Either the API is open, or access control uses a pattern amoeba does not recognise (custom code, a gateway or reverse proxy in front). Worth confirming before exposing it.', conf: 'unresolved' }],
     });
   }
   const how = [...(authTech.length ? authTech.map((t) => t.name) : []), ...(djangoAuth ? ["Django's built-in auth app"] : [])];

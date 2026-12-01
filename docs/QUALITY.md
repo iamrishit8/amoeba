@@ -206,7 +206,7 @@ See the latest count in TODO.md "Now"; all suites pass at every commit.
   sentence can be a coincidence (a "because" sentence that happens to name the technology); it is quoted with its
   file and line so it can be checked. Docs scanned: README + up to 12 prose docs, each ≤ 200 KB.
 - **Trade-offs are general knowledge** from the tech table (`src/core/l0/tech.ts`), shown as such; only ADR
-  consequences are the team's words. imex does not check that code still follows an ADR; a superseded or deprecated
+  consequences are the team's words. amoeba does not check that code still follows an ADR; a superseded or deprecated
   status is surfaced as a warning.
 - **Auth is the weakest detector.** It recognises auth-like middleware/guard names, auth dependencies (JWT, Passport,
   Spring Security, Devise, NextAuth) and Django's `django.contrib.auth`. Custom checks inside handlers, gateways and

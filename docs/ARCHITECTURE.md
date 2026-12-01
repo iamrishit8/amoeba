@@ -1,6 +1,6 @@
 # Architecture
 
-imex (formerly C-Ray) is a **static site**. There is no backend: ingestion, parsing, analysis, persistence and export all
+amoeba (formerly imex, and C-Ray before that) is a **static site**. There is no backend: ingestion, parsing, analysis, persistence and export all
 happen in the browser tab. The same analysis code also runs in Node for tests and benchmarks.
 
 ## Layers at a glance
@@ -120,4 +120,4 @@ mapped from pipeline phase names (`src/core/viz/progress.ts`) and, before the fi
 
 Per project: metadata, the `Analysis`, sources (chunked; dropped first when quota is hit), and the per-file parse
 cache keyed by content hash (incremental re-analysis). Project id = hash of the name (D5). Retention: 1d/7d/30d/forever.
-Theme is in `localStorage` under `imex-theme` (D11, D33). The IndexedDB name is still `c-ray` (D33).
+Theme is in `localStorage` under `amoeba-theme` (D11, D33). The IndexedDB name is still `c-ray` (D33).

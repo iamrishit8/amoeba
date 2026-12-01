@@ -53,7 +53,7 @@ test('decision rationale quoted from the README is shown as the project’s own 
   await expect(page.getByTestId('decision-why')).toContainText('README.md');
 });
 
-test('onboarding: checklist, reading path, how to run, glossary, and Open-in-imex', async ({ page }) => {
+test('onboarding: checklist, reading path, how to run, glossary, and Open-in-amoeba', async ({ page }) => {
   await analyzeFixture(page, 'express-mongoose');
   await openTab(page, 'onboarding');
 
@@ -89,7 +89,7 @@ test('onboarding: checklist, reading path, how to run, glossary, and Open-in-ime
   await expect(page.getByTestId('glossary-term')).toHaveAttribute('data-term', 'User');
 
   // a checklist action jumps to the right view with the right focus
-  await page.getByTestId('check-trace').getByText('Open in imex').click();
+  await page.getByTestId('check-trace').getByText('Open in amoeba').click();
   await expect(page.getByTestId('flow-title')).toContainText('POST /api/orders');
 });
 

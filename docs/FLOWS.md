@@ -1,6 +1,6 @@
 # Runtime flows
 
-How data moves through imex at runtime. Update when a flow changes.
+How data moves through amoeba at runtime. Update when a flow changes.
 
 ## 1. Analyse a dropped project
 
@@ -126,5 +126,5 @@ flowchart LR
 
 The Decisions and Onboarding views only read the stored analysis (nothing is recomputed in the UI, nothing is
 fetched). A version-1 analysis stored before M10 has no `onboarding` and empty `decisions`; both views tell the user to
-re-analyse. Checklist ticks are written to `localStorage` under `imex-onboarding-<projectId>` and are not part of the
+re-analyse. Checklist ticks are written to `localStorage` under `amoeba-onboarding-<projectId>` and are not part of the
 analysis or its export.

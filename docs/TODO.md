@@ -5,10 +5,9 @@ Statuses: `[ ]` open · `[~]` in progress · `[x]` done. Each milestone is done 
 
 ## Now
 
-**M10 is done** (2026-11-20); the owner accepted the typeface (Google Sans for text, Geist Mono for paths and code).
-**Phase U4 is built and waiting for owner review** (2026-11-20; dev server at http://localhost:5173): a complete, plain-English **help manual on
-the introductory (Home) page**, together with the **U3 slice 4** items (illustrations, logo, performance check,
-polish). All four slices are done (content as data + drift guards, Home layout + manual, illustrations + logo + performance numbers and caps, tests + docs). Suites: 273 unit (+3 opt-in benches) and 52 e2e (+1 opt-in perf), all passing. **M11 starts only after U4 is reviewed and approved.**
+**M10 and U4 are done** (owner approved 2026-12-01, together with the go-ahead for M12).
+**M11 (AI Q&A) is dropped** (D45): amoeba stays fully local. **The app is renamed to amoeba** (D44).
+**Phase M12 is in progress** (2026-12-01): scale hardening, robustness, performance and polish, in slices (see M12 below).
 
 ---
 
@@ -28,10 +27,10 @@ polish). All four slices are done (content as data + drift guards, Home layout +
 | D1 | Documentation system (CLAUDE.md, docs/, Definition of Done, docs Stop hook) | ✅ 2026-11-18 |
 | M9 | Git layer: churn, co-change, bus factor, time-travel | ✅ 2026-11-18 |
 | U3 | Motion + codebase visualisations (treemap, dependency matrix, hotspot map, activity heatmap, animated flows) | ✅ slices 1–3 (slice 4 moved to U4) |
-| M10 | Decisions view + onboarding guide + generated docs | ✅ 2026-11-20 (review pending) |
-| U4 | Help manual on the Home page (every page, how to read it, terminology) + U3 slice 4 (illustrations, logo, performance, polish) | ✅ built 2026-11-20 (review pending) |
-| M11 | AI Q&A (bring-your-own key) + AI-enhanced summaries | ⬜ |
-| M12 | Scale hardening, robustness tests, performance pass, polish | ⬜ |
+| M10 | Decisions view + onboarding guide + generated docs | ✅ 2026-11-20 |
+| U4 | Help manual on the Home page (every page, how to read it, terminology) + U3 slice 4 (illustrations, logo, performance, polish) | ✅ 2026-11-20 (approved 2026-12-01) |
+| M11 | ~~AI Q&A (bring-your-own key) + AI-enhanced summaries~~ | ❌ dropped 2026-12-01 (D45) |
+| M12 | Scale hardening, robustness tests, performance pass, polish + rename to **amoeba** | 🟡 in progress |
 | U2 | Visual redesign (warm palette, mono type, new diagrams) + rename to **imex** | ✅ 2026-11-19 |
 
 ---
@@ -177,7 +176,7 @@ Engine: `decisionsStage` fills `Analysis.decisions` (ADRs as `resolved` + 16 det
 - [ ] Read more config for databases and runtimes: Rails `database.yml`, `DATABASE_URL`, compose images, `.nvmrc` / `.tool-versions`, CI steps
 - [ ] Decisions over time from git (when a framework/ORM first appeared, via the snapshots)
 - [ ] Mark an ADR whose technology is no longer in the code ("documented but not found") instead of the generic "not checked" note
-- [ ] Let the owner add notes to a decision (would need user-written data in IndexedDB; M11/M12 question)
+- [ ] Let the owner add notes to a decision (would need user-written data in IndexedDB)
 
 ## U4: Help manual on the Home page + U3 slice 4 (planned)
 
@@ -280,7 +279,9 @@ from an open project). Plain English, no jargon without a definition.
 4. **Page entries: one short worked example per page**, using the bundled sample project (`sample-express-api`).
    Each example is a few lines ("open Flows, pick POST /api/orders, you see…") and is checked against the real app.
 
-## M11: AI Q&A (BYO key) + AI-enhanced summaries
+## M11: AI Q&A (BYO key) + AI-enhanced summaries ❌ dropped (D45)
+
+Kept for reference only; not planned.
 
 Needs an explicit privacy design first. This is the only feature that may send data off the machine.
 
@@ -294,15 +295,32 @@ Needs an explicit privacy design first. This is the only feature that may send d
 - [ ] Service worker: confirm cross-origin AI requests bypass cache; offline still works with AI off
 - [ ] Tests with a mocked provider (unit + e2e); no real key in CI
 
-## M12: Scale hardening, robustness, performance, polish
+## M12: Scale hardening, robustness, performance, polish (in progress)
 
+Started 2026-12-01 after the owner approved U4 and dropped M11. One commit + push per slice, one owner review at the end.
+
+**Slice 0: rename to amoeba** ✅
+- [x] Everything user-visible says amoeba (title, header, manual, reports, download names); theme and onboarding keys
+      fall back to the imex/c-ray keys; DB name unchanged (D44). M11 dropped, manual's privacy section updated (D45)
+
+**Slice 1: robustness** (input that is broken, hostile or huge must degrade into a notice, never a crash or a hang)
+- [ ] Zip bomb guard: stop inflating an entry once it passes the per-file cap, and stop the archive once inflated bytes
+      pass the total budget, whatever the headers claim
+- [ ] Malformed ZIPs: truncated, random bytes, empty, directories only, one corrupt entry among good ones
+- [ ] Binary disguised as text (`.ts` full of NULs), invalid UTF-8, a UTF-16 file with BOM, deeply nested
+      directories (100 levels), a huge single file, very long lines, a file with 100k lines
+- [ ] Storage quota exceeded: analysis is kept, sources dropped, a notice says so (unit with a failing store)
+- [ ] Worker crash mid-run and cancel mid-run (e2e): back to Home with a message, a second run works
+- [ ] Tests `m12-robustness.test.ts` / `m12-robustness.spec.ts`; limits in QUALITY.md
+
+**Slice 2: scale + performance**
 - [ ] Scale benchmark: 10k is done in Node and Chromium (U4, QUALITY.md); extend to 50k / 100k files and add IndexedDB size (`gen:synthetic`, `bench:scale`, `u3-perf` exist)
 - [ ] Focusing a node on a 500-node System map takes 0.8–1 s (worst frame, software paint). Options: render faded nodes as one layer, a smaller per-view node cap, or a cheaper focus style (D43, QUALITY.md)
-- [ ] Robustness tests: malformed ZIP, zip bomb guard, binary disguised as text, deeply nested dirs, huge single file,
-      invalid UTF-8, storage quota exceeded, worker crash mid-run, cancel mid-run
 - [ ] Git stage memory (see M9 follow-ups) and time on 5k+ file repos with long histories
 - [ ] Performance: profile UI-thread helpers (D22). Move to the worker if a frame is >100 ms on the 50k repo;
       virtualize long tables
+
+**Slice 3: browsers, polish, release**
 - [ ] Browser matrix check: Chrome, Firefox, Safari (folder picking, nested workers, File System Access fallback)
 - [ ] Final polish, README screenshots (after U2), deploy guide
 

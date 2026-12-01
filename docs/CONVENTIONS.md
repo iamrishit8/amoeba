@@ -1,6 +1,6 @@
 # Conventions
 
-How we write code, build UI and review changes in imex. If a rule here blocks you, discuss it and record the outcome
+How we write code, build UI and review changes in amoeba. If a rule here blocks you, discuss it and record the outcome
 in DECISIONS.md. Don't quietly break it.
 
 ---

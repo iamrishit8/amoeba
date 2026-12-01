@@ -118,7 +118,7 @@ export const useStore = create<State>((set, get) => {
       const theme = get().theme === 'dark' ? 'light' : 'dark';
       document.documentElement.classList.toggle('dark', theme === 'dark');
       try {
-        localStorage.setItem('imex-theme', theme);
+        localStorage.setItem('amoeba-theme', theme);
       } catch {
         /* private mode */
       }

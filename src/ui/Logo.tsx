@@ -1,4 +1,4 @@
-// imex logo mark: two opposing arrows (import / export) on the accent square. The arrows swap rows on hover of
+// amoeba logo mark: two opposing arrows (import / export) on the accent square. The arrows swap rows on hover of
 // `.logo-link` and while `busy` (an analysis is running); both are CSS and switch off under reduced motion.
 export function LogoMark({ size = 26, busy = false }: { size?: number; busy?: boolean }) {
   return (

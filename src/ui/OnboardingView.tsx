@@ -12,11 +12,13 @@ const KIND_TONE: Record<RunCommand['kind'], 'accent' | 'ok' | 'warn' | 'plain'> 
 
 /** Ticked items are a per-viewer convenience, so they live in localStorage; the page works without it. */
 function useTicks(projectId: string): [Set<string>, (id: string) => void] {
-  const key = `imex-onboarding-${projectId}`;
+  const key = `amoeba-onboarding-${projectId}`;
   const [ticks, setTicks] = useState<Set<string>>(new Set());
   useEffect(() => {
     try {
-      setTicks(new Set(JSON.parse(localStorage.getItem(key) ?? '[]')));
+      // ticks saved before the rename to amoeba live under the old key (D44)
+      const saved = localStorage.getItem(key) ?? localStorage.getItem(`imex-onboarding-${projectId}`);
+      setTicks(new Set(JSON.parse(saved ?? '[]')));
     } catch {
       setTicks(new Set()); // storage blocked or corrupt: start unticked
     }
@@ -57,7 +59,7 @@ function Checklist({ items, projectId }: { items: ChecklistItem[]; projectId: st
                       <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs">
                         <ConfBadge c={i.conf} />
                         {i.file && <FileLink file={i.file} line={i.line} />}
-                        {i.tab && <button className="link" onClick={() => setTab(i.tab!, i.focus)}>Open in imex</button>}
+                        {i.tab && <button className="link" onClick={() => setTab(i.tab!, i.focus)}>Open in amoeba</button>}
                       </div>
                     </div>
                   </li>
@@ -119,7 +121,7 @@ function HowToRun({ run }: { run: RunInfo }) {
           {run.commands.length > 0 && (
             <section>
               <div className="label mb-1.5">Commands</div>
-              <p className="mb-2 text-xs faint"><b>resolved</b> = copied from a file in the repo; <b>heuristic</b> = the usual command for this kind of project. imex never runs anything.</p>
+              <p className="mb-2 text-xs faint"><b>resolved</b> = copied from a file in the repo; <b>heuristic</b> = the usual command for this kind of project. amoeba never runs anything.</p>
               <table className="tbl" data-testid="run-commands">
                 <thead><tr><th>Step</th><th>Command</th><th>Source</th><th /></tr></thead>
                 <tbody>

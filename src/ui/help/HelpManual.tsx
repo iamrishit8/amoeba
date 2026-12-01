@@ -275,8 +275,8 @@ export function HelpManual() {
     <div id="help" data-testid="help-manual" className="pt-2">
       <div className="mb-3">
         <div className="label">Manual</div>
-        <h2 className="mt-1 text-[26px] font-medium tracking-[-0.04em]">How to use imex</h2>
-        <p className="mt-1 max-w-[680px] muted">What each page is for, how to read it, how far to trust it, and what every word means. The manual lives only on this page: use the imex logo to come back to it from an open project.</p>
+        <h2 className="mt-1 text-[26px] font-medium tracking-[-0.04em]">How to use amoeba</h2>
+        <p className="mt-1 max-w-[680px] muted">What each page is for, how to read it, how far to trust it, and what every word means. The manual lives only on this page: use the amoeba logo to come back to it from an open project.</p>
       </div>
 
       {/* below 1100 px: a slim bar that sticks to the top while the manual is on screen */}

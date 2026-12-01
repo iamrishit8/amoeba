@@ -102,7 +102,7 @@ export function buildChecklist(a: Analysis, o: Pick<Onboarding, 'path' | 'run'>)
   if (a.schema.entities.length) add({ id: 'data', when: 'Days 2–3', text: `Learn the data model: ${plural(a.schema.entities.length, 'entity', 'entities')}`, detail: list(a.schema.entities.map((e) => e.name), 5), tab: 'data', conf: minConf(a.schema.entities.map((e) => e.conf)) });
   if (a.decisions.length) {
     const open = a.decisions.filter((d) => d.conf === 'unresolved');
-    add({ id: 'decisions', when: 'Days 2–3', text: `Skim the ${plural(a.decisions.length, 'architectural decision')}`, detail: open.length ? `Start with the ${open.length} that imex could not determine: ${open.map((d) => d.title).join(', ')}.` : undefined, tab: 'decisions', conf: 'heuristic' });
+    add({ id: 'decisions', when: 'Days 2–3', text: `Skim the ${plural(a.decisions.length, 'architectural decision')}`, detail: open.length ? `Start with the ${open.length} that amoeba could not determine: ${open.map((d) => d.title).join(', ')}.` : undefined, tab: 'decisions', conf: 'heuristic' });
   }
 
   // ---- Days 4–5: risk, ownership and a first change ----

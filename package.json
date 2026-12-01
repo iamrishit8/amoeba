@@ -1,9 +1,9 @@
 {
-  "name": "imex",
+  "name": "amoeba",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "imex: understand any unfamiliar codebase, entirely in your browser.",
+  "description": "amoeba: understand any unfamiliar codebase, entirely in your browser.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

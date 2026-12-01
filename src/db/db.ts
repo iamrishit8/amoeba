@@ -26,7 +26,7 @@ export interface ProjectMeta {
   hasHandle: boolean;
 }
 
-// Kept from before the rename to imex so saved projects survive (D33).
+// Kept from before the renames to imex and amoeba so saved projects survive (D33, D44).
 const DB_NAME = 'c-ray';
 const DB_VERSION = 1;
 const CHUNK = 400;

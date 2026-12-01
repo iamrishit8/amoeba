@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 /** Emits sw.js with the list of built assets so the app works offline after first load. */
 function offlinePlugin() {
   return {
-    name: 'imex-offline',
+    name: 'amoeba-offline',
     apply: 'build' as const,
     closeBundle() {
       const dist = join(import.meta.dirname, 'dist');
@@ -22,7 +22,7 @@ function offlinePlugin() {
       walk(dist);
       const version = Date.now().toString(36);
       const sw = `// generated at build time
-const CACHE = 'imex-${version}';
+const CACHE = 'amoeba-${version}';
 const ASSETS = ${JSON.stringify(['./', ...files])};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -32,7 +32,7 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return; // never touch cross-origin (AI) requests
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return; // never touch cross-origin requests (amoeba makes none: D45)
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
 });
 `;

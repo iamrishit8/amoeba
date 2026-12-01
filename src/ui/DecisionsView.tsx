@@ -30,7 +30,7 @@ function Detail({ d }: { d: Decision }) {
         right={see ? <button className="btn" onClick={() => setTab(see.tab)}>Open {see.label}</button> : undefined}
       >
         <p className="text-[14.5px] leading-relaxed" data-testid="decision-text"><InlineCode text={d.decision} /></p>
-        <p className="mt-2 text-xs faint">{d.source === 'adr' ? 'Written down by the team in a decision record (resolved).' : d.conf === 'resolved' ? 'Declared in a manifest, config or code; read directly (resolved).' : d.conf === 'heuristic' ? 'Inferred from structure and names: likely, not certain (heuristic).' : 'imex could not determine this (unresolved).'}</p>
+        <p className="mt-2 text-xs faint">{d.source === 'adr' ? 'Written down by the team in a decision record (resolved).' : d.conf === 'resolved' ? 'Declared in a manifest, config or code; read directly (resolved).' : d.conf === 'heuristic' ? 'Inferred from structure and names: likely, not certain (heuristic).' : 'amoeba could not determine this (unresolved).'}</p>
       </Card>
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Evidence" testId="decision-evidence">
@@ -76,7 +76,7 @@ export function DecisionsView() {
   const adrs = a.decisions.filter((d) => d.source === 'adr').length;
   const unresolved = a.decisions.filter((d) => d.conf === 'unresolved').length;
   return (
-    <Page title="Decisions" intro="The architectural choices this codebase appears to embody (framework, data access, authentication, testing, deployment…) and the decision records the team wrote. Each one shows its evidence and how sure imex is; the reasons come from the project’s own docs, never from guesses.">
+    <Page title="Decisions" intro="The architectural choices this codebase appears to embody (framework, data access, authentication, testing, deployment…) and the decision records the team wrote. Each one shows its evidence and how sure amoeba is; the reasons come from the project’s own docs, never from guesses.">
       {a.decisions.length === 0 ? (
         <Empty title="No decisions could be inferred">There was not enough to go on: no manifests, frameworks, configuration or decision records were recognised.</Empty>
       ) : (
