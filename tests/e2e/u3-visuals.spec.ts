@@ -213,9 +213,9 @@ test('empty states carry an illustration (History without .git)', async ({ page 
   await expect(page.getByTestId('history-empty')).toContainText('No git history');
 });
 
-test('logo: the arrows swap on hover, and keep swapping while an analysis runs', async ({ page }) => {
+test('logo: the nucleus drifts on hover, and keeps drifting while an analysis runs', async ({ page }) => {
   await page.goto('/');
-  const arrow = page.getByTestId('home-link').locator('.logo-a');
+  const arrow = page.getByTestId('home-link').locator('.logo-a'); // the nucleus
   const at = () => arrow.evaluate((e) => getComputedStyle(e).transform);
   expect(await at()).toBe('none');
   await page.getByTestId('home-link').hover();

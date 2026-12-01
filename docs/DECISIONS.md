@@ -560,3 +560,13 @@ D18–D24 record choices that were already in the code but never written down.
 - **Alternatives rejected:** Per-call timeouts (an honest 100 000-file analysis can take minutes; silence, not duration,
   is the signal); ping/pong on demand (more protocol for the same result); an inline-script hash in the policy (breaks on
   any edit of the script).
+
+## D50: The logo is an amoeba (supersedes the "mark unchanged" note in D44)
+- **Date / phase:** 2026-12-02 · after M12 · **Status:** Accepted (owner request)
+- **Context:** The two import/export arrows only made sense for "imex".
+- **Decision:** A white irregular cell body with an off-centre nucleus on the accent square (`Logo.tsx`; the favicon in
+  `index.html` is the same drawing). On hover of the logo, and while an analysis runs, the nucleus drifts and the body
+  breathes (CSS, off under reduced motion, no idle looping: D36). `.logo-a` is the nucleus, `.logo-b` the body.
+- **Why:** It says the name. A first version with a centred nucleus read as a fried egg; lobes and an off-centre nucleus fix
+  that. Vacuole dots were tried and dropped: noise at 26 px.
+- **Alternatives rejected:** Keeping the arrows; a lettermark (loses the identity the square gave).

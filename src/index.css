@@ -49,7 +49,7 @@
   --accent-text: #a94c33;
   /* text on a terracotta fill: near-black meets AA (white is only 3.1:1 for 13 px labels) */
   --accent-fg: #141413;
-  /* the logo mark's arrows are decorative, so they stay white as in the mockup */
+  /* the logo mark's body is decorative, so it stays white as in the mockup */
   --accent-mark: #ffffff;
   --ok: #2e7d43;
   --warn: #946112;
@@ -235,14 +235,14 @@ table.tbl th.num, table.tbl td.num { text-align: right; font-variant-numeric: ta
 .ripple { transform-box: fill-box; transform-origin: center; animation: ripple 520ms var(--ease-out) both; }
 /* Hero picture: a node pops in from its own centre (SVG needs transform-box for that) */
 .assemble { transform-box: fill-box; transform-origin: center; animation: pop var(--dur-3) var(--ease-spring) both; }
-/* Logo: on hover the two arrows swap rows; while analysing they keep swapping (progress, not idle looping) */
-.logo-a, .logo-b { transition: transform var(--dur-3) var(--ease-out); }
-.logo-link:hover .logo-a { transform: translateY(8px); }
-.logo-link:hover .logo-b { transform: translateY(-8px); }
-.logo-busy .logo-a, .logo-busy .logo-b { animation: logo-swap 1.4s var(--ease-out) infinite alternate; }
-.logo-busy .logo-b { animation-name: logo-swap-up; }
-@keyframes logo-swap { 0%, 25% { transform: none; } 75%, 100% { transform: translateY(8px); } }
-@keyframes logo-swap-up { 0%, 25% { transform: none; } 75%, 100% { transform: translateY(-8px); } }
+/* Logo: on hover the nucleus drifts and the body breathes; while analysing they keep doing it (progress, not idle looping) */
+.logo-a, .logo-b { transition: transform var(--dur-3) var(--ease-out); transform-box: fill-box; transform-origin: center; }
+.logo-link:hover .logo-a { transform: translate(2.4px, -1.6px); }
+.logo-link:hover .logo-b { transform: scale(1.07, 0.95); }
+.logo-busy .logo-a { animation: logo-drift 1.6s var(--ease-out) infinite alternate; }
+.logo-busy .logo-b { animation: logo-breathe 1.6s var(--ease-out) infinite alternate; }
+@keyframes logo-drift { 0%, 20% { transform: none; } 80%, 100% { transform: translate(2.4px, -1.6px); } }
+@keyframes logo-breathe { 0%, 20% { transform: none; } 80%, 100% { transform: scale(1.07, 0.95); } }
 
 /* Reduced motion: every animation and transition finishes immediately; the app works the same. */
 @media (prefers-reduced-motion: reduce) {

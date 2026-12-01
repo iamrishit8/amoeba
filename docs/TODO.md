@@ -350,7 +350,7 @@ Started 2026-12-01 after the owner approved U4 and dropped M11. One commit + pus
   - [ ] System map first view: fitting a small project lands below label-readable zoom (0.2–0.6); a "readable fit"
         (zoom to ≥ 0.6 and centre) would show labels but only part of the graph
   - [ ] A real Safari run (Playwright WebKit is close, not identical)
-  - [ ] Logo: the two arrows were an import/export pun on "imex"; a new mark for amoeba (D44)
+  - [x] Logo: new amoeba mark (D50)
 
 ## U2: Visual redesign + rename to imex ✅
 

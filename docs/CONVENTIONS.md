@@ -80,7 +80,7 @@ dark mode swaps these variables under `.dark`, and `Graph.tsx` / `Mermaid.tsx` r
 | `--fg` / `--fg2` / `--fg3` | primary text / secondary (`.muted`) / tertiary (`.faint`, labels) |
 | `--line` / `--line2` | dividers inside cards / control borders, chip outlines, graph boxes |
 | `--accent`, `--accent-hover`, `--accent-fg` | terracotta fills: CTA buttons, progress, focus ring, graph focus; text on an accent fill (near-black in both themes for AA, D34) |
-| `--accent-mark` | the logo mark's arrows (decorative, white) |
+| `--accent-mark` | the logo mark's cell body (decorative, white) |
 | `--accent-text` | accent used **as text** (links, selected rows): darker/lighter variant that meets AA |
 | `--accent-soft` | selected list row background (`.is-selected`) |
 | `--ok` `--warn` `--bad` (+ `-soft`) | status: resolved/success · heuristic/warning · high severity/error |
@@ -103,7 +103,7 @@ offsets; enter animations use `fill-mode: backwards`. Classes: `.stagger` (Page 
 `.fade-in`, `.pop`, `.ripple`, `.morph` (transform/opacity transitions), `.draw` (SVG path with `pathLength=1`),
 `.slide-in` / `.slide-out`. JS: `reducedMotion()`, `dur(1|2|3)` (0 under reduced motion), `useCountUp` / `CountUp`,
 `withViewTransition()` in `src/ui/motion.ts`. The app must work the same with `prefers-reduced-motion: reduce`.
-Decoration that moves: the Home hero graph (`.assemble` + `.draw`, plays once), the logo arrows (hover, and `busy` while analysing) and empty-state art (`Empty art=…`, static) are all decorative: `aria-hidden`, token colours, no looping while idle. Above `LARGE_GRAPH_NODES` (200) a graph may not run any transition or animation, and expensive restyles must be measured (`PERF=1`, QUALITY.md) before they ship.
+Decoration that moves: the Home hero graph (`.assemble` + `.draw`, plays once), the logo's nucleus and body (hover, and `busy` while analysing) and empty-state art (`Empty art=…`, static) are all decorative: `aria-hidden`, token colours, no looping while idle. Above `LARGE_GRAPH_NODES` (200) a graph may not run any transition or animation, and expensive restyles must be measured (`PERF=1`, QUALITY.md) before they ship.
 
 ### Components (`src/ui/kit.tsx`), so use these before writing new markup
 
