@@ -146,17 +146,52 @@ export function tick(): Promise<void> {
   return new Promise((r) => setTimeout(r, 0));
 }
 
-const decoder = new TextDecoder('utf-8', { fatal: false });
+/** 'utf-16le' / 'utf-16be' when the buffer starts with a UTF-16 byte-order mark. */
+function utf16Bom(bytes: Uint8Array): 'utf-16le' | 'utf-16be' | null {
+  if (bytes.length < 2 || bytes.length % 2 !== 0) return null;
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be';
+  return null;
+}
+
+const strictUtf8 = new TextDecoder('utf-8', { fatal: true });
+let legacy: TextDecoder | null = null;
+/**
+ * Decodes source text. UTF-8 (BOM stripped) is the norm; UTF-16 with a BOM is decoded as such (Windows tools still
+ * write it); bytes that are not valid UTF-8 are read as Windows-1252, which is what older PHP/Java/C# sources almost
+ * always are, so "café" stays "café" instead of turning into replacement characters (M12).
+ */
 export function decodeText(bytes: Uint8Array): string {
-  let s = decoder.decode(bytes);
+  const bom = utf16Bom(bytes);
+  let s: string;
+  if (bom) s = new TextDecoder(bom).decode(bytes);
+  else {
+    try {
+      s = strictUtf8.decode(bytes);
+    } catch {
+      legacy ??= new TextDecoder('windows-1252');
+      s = legacy.decode(bytes);
+    }
+  }
   if (s.charCodeAt(0) === 0xfeff) s = s.slice(1);
   return s;
 }
 
-/** True when the buffer looks binary: NUL bytes or mostly non-text bytes in the head. */
+/** True when the buffer looks binary: NUL bytes or mostly non-text bytes in the head. UTF-16 with a BOM is text. */
 export function looksBinary(bytes: Uint8Array): boolean {
   const n = Math.min(bytes.length, 8192);
   if (n === 0) return false;
+  const bom = utf16Bom(bytes);
+  if (bom) {
+    // a BOM alone proves nothing (FF FE can open any binary): the decoded head must read like text
+    const head = new TextDecoder(bom).decode(bytes.subarray(0, n - (n % 2)));
+    let ctl = 0;
+    for (let i = 0; i < head.length; i++) {
+      const c = head.charCodeAt(i);
+      if (c === 0 || (c < 32 && c !== 9 && c !== 10 && c !== 13)) ctl++;
+    }
+    return ctl / Math.max(1, head.length) > 0.1;
+  }
   let odd = 0;
   for (let i = 0; i < n; i++) {
     const b = bytes[i];

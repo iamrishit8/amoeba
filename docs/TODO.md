@@ -303,15 +303,21 @@ Started 2026-12-01 after the owner approved U4 and dropped M11. One commit + pus
 - [x] Everything user-visible says amoeba (title, header, manual, reports, download names); theme and onboarding keys
       fall back to the imex/c-ray keys; DB name unchanged (D44). M11 dropped, manual's privacy section updated (D45)
 
-**Slice 1: robustness** (input that is broken, hostile or huge must degrade into a notice, never a crash or a hang)
-- [ ] Zip bomb guard: stop inflating an entry once it passes the per-file cap, and stop the archive once inflated bytes
-      pass the total budget, whatever the headers claim
-- [ ] Malformed ZIPs: truncated, random bytes, empty, directories only, one corrupt entry among good ones
-- [ ] Binary disguised as text (`.ts` full of NULs), invalid UTF-8, a UTF-16 file with BOM, deeply nested
-      directories (100 levels), a huge single file, very long lines, a file with 100k lines
-- [ ] Storage quota exceeded: analysis is kept, sources dropped, a notice says so (unit with a failing store)
-- [ ] Worker crash mid-run and cancel mid-run (e2e): back to Home with a message, a second run works
-- [ ] Tests `m12-robustness.test.ts` / `m12-robustness.spec.ts`; limits in QUALITY.md
+**Slice 1: robustness** ✅ (input that is broken, hostile or huge must degrade into a notice, never a crash or a hang)
+- [x] Zip bomb guard: an entry is stopped once it inflates past the per-file cap, and the archive once inflated bytes
+      pass 2 × the analysis budget, whatever the headers claim (D46)
+- [x] Malformed ZIPs: truncated (keeps what was read), random bytes, empty and directories-only (clear errors), one
+      corrupt entry among good ones (skipped as `read-error`), a corrupt `.git` entry (history off, not half kept)
+- [x] Binary disguised as text (`.ts` full of NULs), invalid UTF-8 (read as Windows-1252), UTF-16 with BOM (decoded),
+      100-level and 2 000-level deep directories, a file over the cap, a 200 000-character line, a 60 000-line file
+- [x] Storage quota exceeded: sources dropped first, then a retried save, then an in-session notice (unit with a
+      failing fake IndexedDB; e2e with Chromium's quota override, since saving runs in the worker)
+- [x] Worker crash mid-run and cancel mid-run (e2e): back to Home (error banner for the crash), a second run works.
+      Cancel got `data-testid="progress-cancel"`
+- [x] Tests `m12-robustness.test.ts` (15) / `m12-robustness.spec.ts` (4); limits in QUALITY.md; manual "When
+      something is missing" covers damaged ZIPs and encodings
+- Found on the way: a single corrupt ZIP entry or a cut-off download used to fail the whole archive; UTF-16 sources
+  were skipped as binary; Latin-1 sources lost their accented characters
 
 **Slice 2: scale + performance**
 - [ ] Scale benchmark: 10k is done in Node and Chromium (U4, QUALITY.md); extend to 50k / 100k files and add IndexedDB size (`gen:synthetic`, `bench:scale`, `u3-perf` exist)

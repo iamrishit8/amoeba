@@ -485,3 +485,22 @@ D18–D24 record choices that were already in the code but never written down.
   worker's same-origin-only rule stays as a safeguard. The M11 plan is kept in TODO.md under "Dropped" for reference.
 - **Why:** The privacy promise stays simple and absolute; static analysis with confidence labels is the product.
 - **Alternatives rejected:** Building M11 behind a flag (code to maintain for a feature nobody will turn on).
+
+## D46: Damaged and hostile input degrades per entry; ZIP sizes are checked while inflating, not trusted from headers
+- **Date / phase:** 2026-12-01 · M12 (slice 1) · **Status:** Accepted
+- **Context:** A ZIP declares each entry's size in its headers, and the per-file cap was checked against that value and
+  again only after the whole entry had been inflated into memory. A zip bomb (small archive, lying headers) could make
+  the worker buffer gigabytes and die. One corrupt entry, or a cut-off download, failed the whole archive. UTF-16 files
+  looked binary, and Latin-1 legacy sources came out with replacement characters.
+- **Decision:** `readZip` counts bytes as they inflate: past the entry's cap it calls `terminate()` and skips the
+  entry as `too-large` (saying when the header lied); past an archive budget (2 × `maxTotalBytes`, + 250 MB with
+  history) no further entry is started. A corrupt entry is skipped as `read-error`; a `.git` entry that cannot be
+  unpacked drops all history (half a repository is worse than none). A stream that throws or ends with unfinished
+  entries keeps what was read and adds a notice with the count. Only an archive with no readable entry is an error.
+  `decodeText` decodes UTF-16 when a BOM is present (and `looksBinary` checks the decoded head, since `FF FE` alone
+  proves nothing), tries strict UTF-8, and falls back to Windows-1252.
+- **Why:** The rule "stages degrade, they don't crash" applied to everything after ingestion but not to ingestion
+  itself. Per-entry degradation keeps the user's work; a bound on inflated bytes keeps one bad archive from killing the tab.
+- **Alternatives rejected:** A compression-ratio rule (legitimate files of repeated text compress 1 000×, and the
+  byte cap already bounds memory); reading the central directory first (needs the whole archive in memory or random
+  access, which the streaming design avoids); `TextDecoder` sniffing for more encodings (no browser API does this).

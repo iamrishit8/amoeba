@@ -19,7 +19,7 @@ sequenceDiagram
   H->>S: analyze(picked)
   S->>C: rpc analyze {source, name, options, retention}
   C->>DB: loadCache(projectId)
-  C->>C: ingest (filters, .gitignore, budgets, collect .git files; a ZIP is streamed in 16 KB slices so thousands of entries cannot overflow the unzipper's stack)
+  C->>C: ingest (filters, .gitignore, budgets, collect .git files; a ZIP is streamed in 16 KB slices so thousands of entries cannot overflow the unzipper's stack; entries are capped while they inflate, see D46)
   C->>P: scan + L1 parse changed files (unchanged reused from cache)
   P-->>C: FileResult[]
   C-->>S: progress events (throttled ~80ms; one carries file-wall tiles)
@@ -105,6 +105,10 @@ chunks (grammars, TS compiler, Mermaid). Same-origin GETs are cache-first; cross
 
 `cancel()` terminates the coordinator worker (and with it the pool and L2 worker). The client creates a fresh worker
 on the next request. Nothing partial is persisted.
+
+A worker that dies on its own (out of memory, a crash in WASM) fires `error` on the UI side: `client.ts` rejects every
+pending call with "The analysis worker stopped unexpectedly…", drops the worker, and the next call starts a fresh one.
+The store shows that message in the error banner and returns to Home (covered by `m12-robustness.spec.ts`).
 
 ## 9. Decisions and onboarding (M10)
 

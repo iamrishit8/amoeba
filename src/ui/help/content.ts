@@ -617,6 +617,8 @@ export const LIMITS: { title: string; items: string[] }[] = [
       'No entry points, data model or decisions: the framework or ORM may not be one amoeba recognises. The pages say what they looked for.',
       'Big projects: very large folders stay collapsed on the map, and long lists show the top rows with a “show more”. Analysis of tens of thousands of files can take a while; the progress bar shows where it is.',
       'A project analysed with an older version of amoeba: use “Re-analyze” under Stored projects to get newer pages.',
+      'A damaged or cut-off ZIP: amoeba keeps every file it could read and says how many. A corrupted entry, or one that expands far beyond its stated size (a “zip bomb”), is skipped with the reason in “Coverage and skipped files”.',
+      'Odd text files: UTF-16 files with a byte-order mark and old Latin-1 / Windows-1252 files are read correctly. A file full of zero bytes is treated as binary, whatever its name.',
     ],
   },
 ];

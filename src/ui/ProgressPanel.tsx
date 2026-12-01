@@ -70,7 +70,7 @@ export function ProgressPanel({ full = false }: { full?: boolean }) {
           <div className="label">Analysing in this browser</div>
           <div className="mt-0.5 font-medium">{progress.phase}…</div>
         </div>
-        <button className="btn" onClick={cancel}>Cancel</button>
+        <button className="btn" onClick={cancel} data-testid="progress-cancel">Cancel</button>
       </div>
       {step >= 0 && <Stepper step={step} />}
       {full && tiles.length > 0 ? <FileWall tiles={tiles} lit={lit} /> : (

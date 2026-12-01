@@ -122,6 +122,17 @@ See the latest count in TODO.md "Now"; all suites pass at every commit.
 - ZIP reading: the streaming unzipper gets 16 KB slices. Before U4, a ZIP whose chunk held thousands of small entries
   failed with "Maximum call stack size exceeded" (found by the 1 500-file synthetic ZIP in Chromium; 4 000 entries in
   Node). Regression test in `m1-ingest-l0.test.ts`.
+- Hostile and damaged ZIPs (M12, D46, `m12-robustness.test.ts`): an entry is stopped once it inflates past the per-file
+  cap whatever its header says, but only at the end of the 16 KB input slice being inflated; deflate expands at most
+  ≈1 032×, so the overshoot is ≤ ≈16.5 MB per entry (the test asserts it: a 64 MB bomb declared as 100 bytes is
+  stopped within cap + 16.5 MB and skipped). The whole archive stops inflating after 2 × the analysis budget (+ 250 MB when history is on).
+  A corrupt entry is skipped as `read-error`; a truncated archive keeps the entries before the cut. Encrypted or
+  LZMA entries are skipped as `read-error` (fflate cannot unpack them).
+- Text encodings: UTF-8 (with or without BOM), UTF-16 LE/BE with a BOM, and anything else as Windows-1252. A UTF-16
+  file *without* a BOM looks binary (NUL bytes) and is skipped; Shift-JIS, GBK and other legacy multi-byte encodings
+  are read as Windows-1252 and come out garbled (rare in code; comments and strings only).
+- Storage full (M12): sources go first, then the analysis save is retried once; if even that fails the results stay on
+  screen for the session with a notice. Covered in Node (fake IndexedDB) and in Chromium (DevTools quota override).
 - TypeScript is pinned to 5.9 because TS 7 has no JS compiler API (D1). L2 covers TS/JS only and at most 4000 files
   (`maxL2Files`) within its time budget; the remaining files keep L1.
 - SQL is handled by a hand-written tokenizer: DDL only (tables, columns, FKs, indexes), no queries or procedural SQL (D3).
