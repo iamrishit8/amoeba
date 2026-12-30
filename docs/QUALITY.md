@@ -331,3 +331,16 @@ earlier milestones; re-reading a stored project's folder without picking it agai
   except through the shared tokens.
 - English only. The Terms filter matches the term, its aliases and its definition as plain substrings (no stemming).
 - Tests after U4 (2026-11-20): 273 unit (+3 opt-in benches: l1-vs-l2, git-real, scale) and 52 e2e (+1 opt-in perf), all passing.
+
+## GitHub Wrapped, phase 1 (M13, 2026-12-30)
+
+Checked once against the live API from Chromium (public demo account `octocat`, 2012): CORS and the rate-limit headers
+work from a browser; 17 requests, none before Generate; 569 search hits reduce to 2 commits.
+
+Limitations:
+- Only public repositories and default branches, as GitHub's commit search sees them.
+- Where the original of a copied commit is not among the results, a copy's repository is credited (seen for one of the
+  two `octocat` commits).
+- Commits are dated by the author's own offset, but GitHub's date filter decides which fall in the year: commits within
+  hours of New Year may land on the other side.
+- Above 3,000 commits the day-by-day figures come from a sample.

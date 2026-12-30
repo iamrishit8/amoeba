@@ -140,7 +140,7 @@ the busiest-week slide gets the drop.
 - [x] 1.4 `github.ts`: profile, repos, commits in date windows, PR / merged / issue counts, last year's totals
 - [x] 1.5 Rate limits: visible countdown, cancel, keep partial results. Above 3,000 commits it stops fetching details, uses the
       exact total, and says the habits slides are based on a sample
-- [ ] 1.6 Wrapped page: form, "what will be requested" line, progress, privacy pill state, plain table of results. Messages for
+- [x] 1.6 Wrapped page: form, "what will be requested" line, progress, privacy pill state, plain table of results. Messages for
       unknown user, no activity, rate limited, offline, blocked by the site's security policy
 - [ ] 1.7 E2E with GitHub mocked: zero requests before Generate, every failure message. CLAUDE.md privacy rule and
       README wording updated
@@ -212,6 +212,11 @@ the busiest-week slide gets the drop.
 - [ ] 8.5 Deployment: apply the new security policy on the host, if and where amoeba is hosted
 - [ ] 8.6 The M12 review that is still open
 - [ ] 8.7 Final approval of M13 (Definition of Done)
+
+Defaults chosen where the plan was silent (say if any should change):
+- The year picker starts on the current year, except in January, when it starts on the year just ended.
+- A commit that exists in many repositories counts once (D54). Last year's commit figure is GitHub's raw count, copies
+  included, and is labelled as such.
 
 After each feedback round: fixes, one commit each, then a push.
 
