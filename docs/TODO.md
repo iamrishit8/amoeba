@@ -162,7 +162,7 @@ the busiest-week slide gets the drop.
 *Done when:* the page also lists personality, palette, world, genre and notes for a user.
 
 **Phase 3: the story player**
-- [ ] 3.1 `drawFrame` base: stage, type, transitions, the creature, first world and first palette
+- [x] 3.1 `drawFrame` base: stage, type, transitions, the creature, first world and first palette
 - [ ] 3.2 Slides 1–8
 - [ ] 3.3 Slides 9–16
 - [ ] 3.4 The other five worlds

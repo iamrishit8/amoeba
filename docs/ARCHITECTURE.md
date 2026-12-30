@@ -57,6 +57,7 @@ flowchart LR
 | `src/core/search.ts` | Symbol + full-text search index. | Built lazily in the coordinator. |
 | `src/core/node-env.ts` | Node implementation of the pipeline environment (tests/bench). | |
 | `src/core/wrapped/` | GitHub Wrapped (M13), pure and apart from the analysis: `input.ts` (username or profile link → login, with a plain reason when it cannot), `github.ts` (`fetchYear`: profile, repos, commits in date windows, PR/merged/issue counts, last year; `fetch` is passed in; copies of a commit in other repositories are removed, rate limits waited out, sample above `COMMIT_CAP`), `metrics.ts` (`computeMetrics`: every number of the story as a `Fact` with confidence and source), `summary.ts` (the table of numbers, formatted from the metrics), `persona.ts` (one of 12 personalities with the number behind it), `identity.ts` (seed from login + year; creature, world, palette), `story.ts` (slide choice, order, bar-aligned timeline), `score.ts` (genre, tempo, key, and the year as notes), `build.ts` (`buildWrapped`: metrics → persona, identity, story, score), `data/` (slides, word lists, palettes, personalities, worlds and other values the owner may change), `types.ts` (`WrappedData`, `WrappedError`). | D51, D54 |
+| `src/core/wrapped/draw/`, `content.ts` | The story renderer (D52), pure and DOM-free. `frame.ts`: `drawFrame(ctx, wrapped, t, { avatar?, still? })`, `settledTime`, `slideIndexAt`; wipe transition and footer. `slides.ts` maps each slide to its drawing; `scene.ts` (per-slide clock, tones, entrances), `text.ts` (fit, wrap, cut between graphemes), `creature.ts`, `worlds.ts`, `common.ts`. `content.ts`: the words and numbers of each slide (`slideContent`, `slideText` for the DOM mirror). Looks and wording are data: `data/look.ts`, `data/copy.ts`, `data/worlds.ts`. | D52 |
 | `src/net/github.ts` | The only door to another origin (D51): `githubFetch` (https, `api.github.com` and `avatars.githubusercontent.com` only, no cookies or referrer; tells offline from blocked by CSP), `API_ROOT`, `avatarSrc`. | `m13-net.test.ts` fails if another file makes a network call or names another origin. |
 | `src/workers/` | `analysis.worker.ts` (coordinator), `pool.ts` + `parse.worker.ts` (parsing), `l2.worker.ts`, `protocol.ts`, `client.ts`. | |
 | `src/db/db.ts` | IndexedDB stores: `projects`, `analyses`, `sources`, `cache`, `settings`, `handles`. | Retention + quota handling. |
@@ -150,3 +151,15 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - The profile picture: `metrics.avatarUrl`, loaded only for a freshly generated story, through `avatarSrc` with
   `crossOrigin="anonymous"` (needed to keep the canvas exportable). A reopened story has none: draw the creature or
   initials instead. Saving the picture's bytes at Generate time would change that; not done yet.
+
+### Drawing the story (phase 3)
+
+- The stage is 1080 × 1920 units; the caller scales the context. `drawFrame` reads nothing but its arguments: no
+  clock, random numbers or DOM, so the player, a worker with `OffscreenCanvas` and the image cards share it.
+- The caller loads the fonts first (`data/look.ts`: Google Sans Variable 400–700, Geist Mono 400–500). In a worker
+  that means `FontFace` + `self.fonts.add` with the bundled woff2 files. Other scripts use the system's fonts.
+- `avatar` is a loaded `CanvasImageSource`; without it the creature shows initials. `still` draws each slide in its
+  finished state with no wipe (reduced motion). `settledTime(w, i)` is the moment for an image card.
+- The top 170 units are left free for the player's progress bar; the story draws none itself.
+- `node scripts/wrapped-sheets.mjs <dir> [slides|edge|worlds|palettes|motion]` writes PNG contact sheets from the
+  invented users, to look at frames.
