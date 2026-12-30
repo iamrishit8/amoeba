@@ -95,7 +95,7 @@ test('manual: terminology filters by term, alias and meaning, and says when noth
 test('manual: confidence tooltips in the app use the manual wording; the nav lists exactly the documented pages', async ({ page }) => {
   await openSample(page);
   const tabs = await page.locator('[data-testid^="tab-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.slice(4)));
-  expect(tabs.sort()).toEqual(PAGES.filter((p) => p.id !== 'file-mode').map((p) => p.id).sort());
+  expect(tabs.sort()).toEqual(PAGES.filter((p) => p.id !== 'file-mode' && p.id !== 'wrapped').map((p) => p.id).sort());
   const resolved = TERMS.find((t) => t.id === 'resolved')!.def;
   await page.getByTestId('tab-flows').click();
   await expect(page.locator('[data-conf="resolved"]').first()).toHaveAttribute('title', resolved);
@@ -110,7 +110,7 @@ test('manual: every worked example on the sample project does what it says', asy
 test('manual: the File Mode example does what it says', async ({ page }) => {
   const p = PAGES.find((x) => x.id === 'file-mode')!;
   const start = p.example.start;
-  if (start === 'sample') throw new Error('file-mode example must start from a single file');
+  if (typeof start === 'string') throw new Error('file-mode example must start from a single file');
   await page.goto('/');
   await page.getByTestId('file-input').setInputFiles({ name: start.file, mimeType: 'text/javascript', buffer: Buffer.from(start.text) });
   await expect(page.getByTestId('project-name')).toHaveText(start.file);
@@ -128,4 +128,13 @@ test('manual: works offline-safe (no requests leave the origin) and in dark mode
   await page.getByTestId('help-toc').getByRole('link', { name: 'Privacy & limits' }).click();
   await expect(page.getByTestId('help-limit').first()).toBeVisible();
   expect(external).toEqual([]);
+});
+
+test('manual: the Wrapped example plays the invented year and asks nothing of anyone', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (r) => { if (/^https?:\/\/(?!localhost)/.test(r.url())) outside.push(r.url()); });
+  const p = PAGES.find((x) => x.id === 'wrapped')!;
+  await page.goto('/#wrapped');
+  await replay(page, p);
+  expect(outside).toEqual([]);
 });

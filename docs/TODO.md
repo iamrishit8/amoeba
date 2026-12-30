@@ -191,7 +191,7 @@ the busiest-week slide gets the drop.
 
 **Phase 6: finish what needs no owner**
 - [x] 6.1 Built-in invented example profile ("See an example", works offline, no request, not saved)
-- [ ] 6.2 Manual entry with a worked example, terms, shortcuts
+- [x] 6.2 Manual entry with a worked example, terms, shortcuts
 - [ ] 6.3 Chromium, Firefox and WebKit through Playwright; phone width; light and dark around the story
 - [ ] 6.4 Home card: the feature becomes visible
 - [ ] 6.5 `docs/DEPLOY.md`: default policy with the two GitHub hosts in `connect-src`, strict policy kept as "Wrapped off"; both tested. The default

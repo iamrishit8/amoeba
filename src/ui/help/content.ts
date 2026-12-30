@@ -22,8 +22,8 @@ export type Action =
   | { fill: string; value: string };
 
 export interface Example {
-  /** `sample` = the bundled Express API; a file = dropped on its own (File Mode). */
-  start: 'sample' | { file: string; text: string };
+  /** `sample` = the bundled Express API; `wrapped` = the GitHub Wrapped page; a file = dropped on its own (File Mode). */
+  start: 'sample' | 'wrapped' | { file: string; text: string };
   steps: { say: string; do?: Action[] }[];
   /** What the person sees at the end, in words. */
   sees: string;
@@ -46,7 +46,7 @@ export const SCHEMATICS: Record<SchematicId, { title: string; caption: string }>
 };
 
 export interface PageEntry {
-  /** The tab id from `TABS` (or `file-mode`). A test keeps this list in step with the app. */
+  /** The tab id from `TABS` (or `file-mode`, or `wrapped`). A test keeps this list in step with the app. */
   id: string;
   title: string;
   group: 'Understand' | 'Assess' | 'Explore' | 'Share' | 'Special';
@@ -511,6 +511,32 @@ export const PAGES: PageEntry[] = [
       checks: [{ testid: 'file-mode-note' }, { testid: 'file-explanation' }, { testid: 'functions', text: 'greet' }],
     },
   },
+  {
+    id: 'wrapped', title: 'GitHub Wrapped', group: 'Special',
+    shows: 'A year on GitHub told as a short animated story with its own music: totals, the year as a heatmap, streaks, the hours and weekdays you work, commit message words, top repositories and languages, and a coder personality. It can be saved as a video or a picture, and the plain numbers are listed under it. It is about a person’s GitHub activity, not about a project you dropped in, and it is the one part of amoeba that goes online.',
+    question: 'What did this year of coding look like?',
+    use: [
+      'Enter a username or a profile link, pick the year and press Generate. Nothing is sent before that. “See an example” plays an invented year with no request at all.',
+      'In the story, tap or use the arrow keys to move, hold to pause, and use the sound button to turn the music on or off. “View as a list” gives every slide as text.',
+      'On the last slide choose Save video, Save image or Share. Stories are saved in this browser and can be reopened or deleted under the form.',
+    ],
+    read: {
+      good: 'Every number has a “How sure” badge in the table under the story, and a note where it is an estimate.',
+      worry: '“Incomplete”, “from a sample of the year” or heuristic badges: the figure is lower, higher or less exact than your profile page.',
+    },
+    sure: 'Commit, pull request and issue counts come from GitHub’s search. Without signing in, the calendar, streaks and busiest day are rebuilt from those, so they are heuristic and can differ from the profile page. Languages and the personality are always heuristic.',
+    limits: 'Public activity only, on default branches. GitHub allows a limited number of anonymous requests, so a busy year can wait with a countdown; above 3,000 commits the habit slides use a sample. Music and video depend on the browser: where a video cannot be made, the pictures can still be saved.',
+    controls: ['wrapped-input', 'wrapped-year', 'wrapped-generate', 'wrapped-see-example', 'wrapped-player', 'wrapped-sound', 'wrapped-list-toggle', 'wrapped-save-video', 'wrapped-save-image', 'wrapped-table'],
+    example: {
+      start: 'wrapped',
+      steps: [
+        { say: 'Open GitHub Wrapped and choose “See an example”.', do: [{ click: 'wrapped-see-example' }] },
+        { say: 'The story opens. Close it with the ✕ or Escape to see the numbers.', do: [{ click: 'wrapped-close' }] },
+      ],
+      sees: 'A note that the person and the numbers are invented, the table of numbers for Alex Example, and the personality, palette and music of the story.',
+      checks: [{ testid: 'wrapped-example-note', text: 'invented' }, { testid: 'wrapped-name', text: 'Alex Example' }, { testid: 'wrapped-persona' }, { testid: 'wrapped-table' }],
+    },
+  },
 ];
 
 // ── Terminology ────────────────────────────────────────────────────────────────────────────────────
@@ -560,6 +586,9 @@ export const TERMS: Term[] = [
   { id: 'glossary-term', term: 'glossary term', def: 'A word that matters in this project (an entity, a route noun or something used across several files), with where it appears.', where: 'Onboarding → Glossary.', why: 'The project’s own vocabulary, for newcomers.' },
   { id: 'reading-path', term: 'reading path', def: 'A suggested order for reading the code, from documentation and the entry point through routes and data to rough edges.', where: 'Onboarding.', why: 'Saves choosing where to start.' },
   { id: 'source-panel', term: 'source panel', def: 'The code preview that slides in from the right when you click a file or file:line.', where: 'Any page with a file link.', why: 'Lets you check any claim against the real code.' },
+  { id: 'wrapped', term: 'GitHub Wrapped', aliases: ['year in code', 'story'], def: 'A story of one person’s year on GitHub, made from their public activity. The one feature of amoeba that contacts another site, and only after you press Generate.', where: 'The GitHub Wrapped page.', why: 'It is for looking back and sharing, and has nothing to do with the projects you analyse.' },
+  { id: 'personality', term: 'coder personality', aliases: ['persona'], def: 'One of twelve playful labels (for example night owl or weekend) chosen by simple rules over your year, shown with the number that earned it.', where: 'GitHub Wrapped: a slide near the end, and under the table.', why: 'A summary for fun. It is heuristic and says nothing about how good anyone is.' },
+  { id: 'contributions', term: 'contributions', def: 'Commits, pull requests opened and issues opened in the year, added up. Public activity only, so it differs from the figure on a GitHub profile page.', where: 'GitHub Wrapped.', why: 'Knowing what is counted explains why two numbers disagree.' },
   { id: 'reanalyze', term: 'Re-analyze', def: 'Run the analysis again on a stored project. If the browser still has access to the folder it is re-read; otherwise the stored copy is used. Unchanged files are not re-parsed.', where: 'Home → Stored projects.', why: 'Picks up new files or new features of amoeba.' },
 ];
 
@@ -577,6 +606,9 @@ export const SHORTCUTS: { keys: string; does: string }[] = [
   { keys: 'amoeba logo', does: 'Return to Home (this page) from an open project. Your stored projects are here.' },
   { keys: 'Reduced motion', does: 'If your system asks for reduced motion, amoeba turns animations off. Everything still works, only without movement.' },
   { keys: 'Analysis settings (Home)', does: 'Ignore list in .gitignore syntax, whether to respect .gitignore files, the per-file size cap and parse timeout. Changes apply to the next analysis.' },
+  { keys: '←  →  (Wrapped story)', does: 'Previous and next slide. A tap on the left third of the story goes back, anywhere else goes on.' },
+  { keys: 'Space or hold (Wrapped story)', does: 'Pause and resume.' },
+  { keys: 'M  F  Esc (Wrapped story)', does: 'Mute or unmute, full screen where the browser allows it, and close.' },
   { keys: 'Keep for (Home)', does: 'How long stored projects are kept: 1, 7 or 30 days, or until cleared.' },
 ];
 
@@ -585,9 +617,10 @@ export const LIMITS: { title: string; items: string[] }[] = [
   {
     title: 'What stays on your machine',
     items: [
-      'Everything. Files are read in this browser tab and analysed in background workers in the same tab. No code, file names or usage data are sent anywhere, and there is no telemetry.',
+      'All of your projects. Files are read in this browser tab and analysed in background workers in the same tab. No code, file names or usage data are sent anywhere, and there is no telemetry.',
+      'The one exception to working offline is GitHub Wrapped. When you press Generate there, this browser asks api.github.com for the public activity of the username you typed and fetches the profile picture from avatars.githubusercontent.com. GitHub sees that name and your IP address. Nothing from a project you analysed is included, and the header says so while you are on that page.',
       'The fonts and all the code of amoeba are bundled with the page, so after the first load it also works offline.',
-      'amoeba has no AI features and no accounts. Nothing it does needs a network connection after the page has loaded.',
+      'amoeba has no AI features and no accounts. Apart from fetching a GitHub Wrapped story, nothing it does needs a network connection after the page has loaded.',
     ],
   },
   {
@@ -596,6 +629,7 @@ export const LIMITS: { title: string; items: string[] }[] = [
       'The analysis, and the source text for previews, are kept in your browser’s IndexedDB so projects survive a refresh. Your theme choice and checklist ticks are in local storage.',
       'Stored projects appear under “Stored projects” on this page, with their size and when they expire. “Keep for” sets the retention.',
       'Delete removes one project. “Clear all data” removes everything. Clearing site data in your browser does the same.',
+      'GitHub Wrapped stories are saved too: the computed numbers, with the few words and messages shown on slides. They are listed and deleted on the Wrapped page.',
       'If the browser’s storage is full, amoeba keeps the analysis but not the source text, and tells you that previews are missing.',
     ],
   },

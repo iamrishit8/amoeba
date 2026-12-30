@@ -39,12 +39,13 @@ describe('help manual: it covers the app', () => {
     expect(tabIds.length).toBeGreaterThanOrEqual(13);
   });
 
-  it('has exactly one entry per page, plus File Mode, and no entry for a page that is gone', () => {
+  it('has exactly one entry per page, plus File Mode and Wrapped, and no entry for a page that is gone', () => {
     const ids = PAGES.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const t of tabIds) expect(ids, `page "${t}" has no manual entry`).toContain(t);
-    for (const id of ids) if (id !== 'file-mode') expect(tabIds, `manual entry "${id}" names a page that no longer exists`).toContain(id);
+    for (const id of ids) if (id !== 'file-mode' && id !== 'wrapped') expect(tabIds, `manual entry "${id}" names a page that no longer exists`).toContain(id);
     expect(ids).toContain('file-mode');
+    expect(ids).toContain('wrapped');
   });
 
   it('only documents controls that still exist in the UI code', () => {
@@ -82,8 +83,9 @@ describe('help manual: worked examples are replayable', () => {
     }
   });
 
-  it('every page except File Mode uses the bundled sample project', () => {
-    for (const p of PAGES) expect(p.example.start === 'sample', p.id).toBe(p.id !== 'file-mode');
+  it('every project page uses the bundled sample project; Wrapped starts on its own page', () => {
+    for (const p of PAGES) expect(p.example.start === 'sample', p.id).toBe(p.id !== 'file-mode' && p.id !== 'wrapped');
+    expect(PAGES.find((p) => p.id === 'wrapped')!.example.start).toBe('wrapped');
   });
 });
 
