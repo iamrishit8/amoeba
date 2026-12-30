@@ -647,3 +647,12 @@ D18–D24 record choices that were already in the code but never written down.
 - **Why:** Same content and colours as what was watched, and nothing important cut off.
 - **Alternatives rejected:** Cropping the tall card (loses the footer or the headline); scaling it into a square with bars.
 
+
+## D58: The video is made by a worker from the same frames and score; mediabunny loads only on export
+- **Date / phase:** 2026-12-30 · M13 (phase 5) · **Status:** Accepted (confirms the library in D53)
+- **Decision:** `mediabunny` (MPL-2.0, unmodified, a separate chunk) is used in `workers/wrapped-export.worker.ts` only.
+  1080×1920 at 30 fps, 5 Mbit/s video and 160 kbit/s audio. The page renders the soundtrack (workers have no
+  `OfflineAudioContext`) and transfers it; the worker loads the page's `@font-face` rules again and draws with
+  `drawFrame`. Cancel terminates the worker. A finished video is kept while the story is open.
+- **Why:** The page stays responsive, nothing is uploaded, and the file cannot differ from what was watched.
+- **Alternatives rejected:** Encoding on the page (janks it); a second font list for the worker (would drift from the CSS).

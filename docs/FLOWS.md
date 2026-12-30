@@ -177,3 +177,21 @@ flowchart LR
     P --> B[progress segments]
     C -->|reaches the end| E[end card: Replay, Done]
 ```
+
+## 11. GitHub Wrapped: saving pictures and video (M13)
+
+All on the device; no request is made.
+
+```text
+end card ─ Save image ─► drawCard (page canvas) ─► PNG File ─► download / share
+end card ─ Save video ─► export.ts (lazy) ─► worker: probe codecs ──► none ─► "cannot make videos" + the pictures
+                              │
+                              ├─ renderScore on the page (OfflineAudioContext), channels transferred
+                              ├─ @font-face rules and the avatar (ImageBitmap) handed over
+                              ▼
+                         worker: drawFrame(n / 30) → VideoEncoder, sound → AudioEncoder → mediabunny → MP4 or WebM
+                              ▼
+                         File on the page (kept while the story is open) ─► download / share
+```
+
+Cancel (or closing the screen) terminates the worker; music already being rendered is thrown away.

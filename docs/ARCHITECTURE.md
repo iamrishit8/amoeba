@@ -197,4 +197,7 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - Cards: `core/wrapped/draw/card.ts` (`drawCard`, `CARDS`, `fileName`) draws the story and square cards on any context;
   `ui/wrapped/files.ts` turns them into PNG files and downloads them; `ui/wrapped/SavePanel.tsx` is the end card's
   "Save image" screen. `node scripts/wrapped-sheets.mjs <dir> cards` writes them from the invented users.
+- Video (D58): `core/wrapped/video.ts` (size, rate, the two formats, `pickFormat`), `ui/wrapped/export.ts` (loaded on
+  demand: probe, `renderScore`, fonts, avatar bitmap, progress, cancel) and `workers/wrapped-export.worker.ts`
+  (protocol in `wrapped-export.protocol.ts`: `probe` → `format`; `encode` → `progress`…, then `done` or `error`).
 - Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses. On the volume slider the arrows change the volume.

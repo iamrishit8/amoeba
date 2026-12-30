@@ -183,9 +183,9 @@ the busiest-week slide gets the drop.
 
 **Phase 5: images and video**
 - [x] 5.1 PNG cards, story 1080×1920 and square 1080×1080
-- [ ] 5.2 Video in a worker: 1080×1920, 30 fps, 35–50 s, target under 40 MB. MP4 (H.264 + AAC), else WebM (VP9 + Opus), else
+- [x] 5.2 Video in a worker: 1080×1920, 30 fps, 35–50 s, target under 40 MB. MP4 (H.264 + AAC), else WebM (VP9 + Opus), else
       images only with an explanation. Codec picked with `isConfigSupported`
-- [ ] 5.3 Progress, cancel, page stays responsive
+- [x] 5.3 Progress, cancel, page stays responsive
 - [ ] 5.4 Share sheet through `navigator.share` when files are supported, else download
 - [ ] 5.5 Tests: the exported file is read back (duration, size, both tracks); a video frame matches the player at that time
 
@@ -194,7 +194,9 @@ the busiest-week slide gets the drop.
 - [ ] 6.2 Manual entry with a worked example, terms, shortcuts
 - [ ] 6.3 Chromium, Firefox and WebKit through Playwright; phone width; light and dark around the story
 - [ ] 6.4 Home card: the feature becomes visible
-- [ ] 6.5 `docs/DEPLOY.md`: default policy with the two GitHub hosts in `connect-src`, strict policy kept as "Wrapped off"; both tested
+- [ ] 6.5 `docs/DEPLOY.md`: default policy with the two GitHub hosts in `connect-src`, strict policy kept as "Wrapped off"; both tested. The default
+  policy also needs `https://avatars.githubusercontent.com` in `img-src` (the profile picture is an image, not a fetch;
+  found in 5.2: `tests/e2e/m13-export.spec.ts` runs the export under that policy)
 - [ ] 6.6 ARCHITECTURE, FLOWS, CONVENTIONS, QUALITY, README screenshot
 
 **Phase 7: token mode, built against mocks**
