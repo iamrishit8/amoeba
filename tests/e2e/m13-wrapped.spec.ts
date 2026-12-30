@@ -173,3 +173,18 @@ test('lists the story, keeps it, reopens it without a request and deletes it', a
   await expect(page.getByTestId('wrapped-saved')).toHaveCount(0);
   await expect(page.getByTestId('wrapped-results')).toHaveCount(0);
 });
+
+test('the example plays with no request at all, also offline, and is not saved', async ({ page }) => {
+  const { outside } = await fakeGitHub(page, loadUser('empty'));
+  await page.goto('/#wrapped');
+  await expect(page.getByTestId('wrapped-see-example')).toBeVisible();
+  await page.context().setOffline(true);
+  await page.getByTestId('wrapped-see-example').click();
+  await expect(page.getByTestId('wrapped-canvas')).toHaveAttribute('data-frames', /\d/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('wrapped-example-note')).toContainText('invented');
+  await expect(page.getByTestId('wrapped-name')).toHaveText('Alex Example');
+  await expect(page.getByTestId('wrapped-saved')).toHaveCount(0);
+  expect(outside).toEqual([]);
+  await page.context().setOffline(false);
+});

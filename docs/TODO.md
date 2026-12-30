@@ -190,7 +190,7 @@ the busiest-week slide gets the drop.
 - [x] 5.5 Tests: the exported file is read back (duration, size, both tracks); a video frame matches the player at that time
 
 **Phase 6: finish what needs no owner**
-- [ ] 6.1 Built-in invented example profile ("See an example", works offline)
+- [x] 6.1 Built-in invented example profile ("See an example", works offline, no request, not saved)
 - [ ] 6.2 Manual entry with a worked example, terms, shortcuts
 - [ ] 6.3 Chromium, Firefox and WebKit through Playwright; phone width; light and dark around the story
 - [ ] 6.4 Home card: the feature becomes visible

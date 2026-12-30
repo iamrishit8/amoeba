@@ -4,6 +4,7 @@
 import { Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { buildWrapped, type Wrapped } from '../../core/wrapped/build';
+import { exampleMetrics } from '../../core/wrapped/data/example';
 import { KEYS } from '../../core/wrapped/data/genres';
 import { WORLDS } from '../../core/wrapped/data/worlds';
 import { fetchYear } from '../../core/wrapped/github';
@@ -81,7 +82,7 @@ function StoryFacts({ w }: { w: Wrapped }) {
 }
 
 /** `picture` is false for a reopened story: showing it would be a request nobody asked for. */
-function Results({ metrics, picture }: { metrics: Metrics; picture: boolean }) {
+function Results({ metrics, picture, example }: { metrics: Metrics; picture: boolean; example: boolean }) {
   const [noPicture, setNoPicture] = useState(false);
   const src = picture ? avatarSrc(metrics.avatarUrl) : null;
   const soFar = metrics.soFar ? ' so far' : '';
@@ -91,6 +92,11 @@ function Results({ metrics, picture }: { metrics: Metrics; picture: boolean }) {
   return (
     <>
     {wrapped && playing && <Player wrapped={wrapped} picture={src} onClose={() => setPlaying(false)} />}
+    {example && (
+      <p className="card px-5 py-3 text-[13px]" data-testid="wrapped-example-note">
+        This is an example. The person, the repositories and every number are invented, nothing was requested, and it is not saved.
+      </p>
+    )}
     {wrapped && (
       <Card>
         <div className="flex flex-wrap items-center gap-3">
@@ -157,7 +163,7 @@ export default function WrappedPage() {
   const [input, setInput] = useState('');
   const [year, setYear] = useState(DEFAULT_YEAR);
   const [running, setRunning] = useState<{ login: string; progress: Progress; hasData: boolean } | null>(null);
-  const [shown, setShown] = useState<{ metrics: Metrics; picture: boolean; opened: number } | null>(null);
+  const [shown, setShown] = useState<{ metrics: Metrics; picture: boolean; example?: boolean; opened: number } | null>(null);
   const [saved, setSaved] = useState<WrappedMeta[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
   const run = useRef<Run | null>(null);
@@ -228,6 +234,13 @@ export default function WrappedPage() {
     }
   };
 
+  /** An invented year, built here: no request, nothing stored. */
+  const showExample = () => {
+    cancel();
+    setProblem(null);
+    setShown({ metrics: exampleMetrics(), picture: false, example: true, opened: Date.now() });
+  };
+
   const showWhatWeHave = () => {
     const mine = run.current;
     const partial = mine?.latest();
@@ -252,6 +265,7 @@ export default function WrappedPage() {
             </select>
           </label>
           <button type="submit" className="btn btn-accent" disabled={running !== null} data-testid="wrapped-generate">Generate</button>
+          <button type="button" className="btn" onClick={showExample} data-testid="wrapped-see-example">See an example</button>
         </form>
         <p className="mt-4 text-[12.5px] muted" data-testid="wrapped-requests">
           This page is the one part of amoeba that goes online. Generate asks <span className="mono">api.github.com</span>, straight from this browser, for the public profile,
@@ -282,7 +296,7 @@ export default function WrappedPage() {
         </div>
       )}
 
-      {shown && <Results key={`${shown.metrics.login}:${shown.metrics.year}:${shown.opened}`} metrics={shown.metrics} picture={shown.picture} />}
+      {shown && <Results key={`${shown.metrics.login}:${shown.metrics.year}:${shown.opened}`} metrics={shown.metrics} picture={shown.picture} example={shown.example ?? false} />}
 
       {saved.length > 0 && (
         <Card testId="wrapped-saved" title="Saved in this browser">
