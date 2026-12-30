@@ -153,7 +153,7 @@ the busiest-week slide gets the drop.
 - [x] 2.2 `persona.ts`: 12 personalities as rules with their evidence (Midnight Refactorer, Weekend Warrior, Streak Machine,
       Polyglot, Open Sourcerer, Bug Hunter, …). Friendly wording only; quiet years get a kind one
 - [x] 2.3 `identity.ts`: seed, creature, world, palette
-- [ ] 2.4 `story.ts`: slide choice, order and timeline
+- [x] 2.4 `story.ts`: slide choice, order and timeline
 - [ ] 2.5 `score.ts`: genre, tempo, key, melody, drums, bass as notes
 - [ ] 2.6 Difference test: same input → identical output; 200 invented users → no two share a creature or melody, and any two
       differ in at least 3 of palette, world, genre, key, tempo and slide order in ≥ 95% of pairs
@@ -223,6 +223,8 @@ Defaults chosen where the plan was silent (say if any should change):
   Merges are left out of words. Night is 22:00–04:59.
 - Personalities (names, wording, thresholds) are in `src/core/wrapped/data/personas.ts`. Below 30 contributions the
   year is "quiet" and gets Quiet Gardener; Steady Builder is the one for no standout habit.
+- Slide lengths, "ordinary" values and the 43 s target are in `data/slides.ts`; at most 14 slides. A year with no
+  activity has no story. Without a busiest-day slide the music's drop goes on the heatmap.
 
 After each feedback round: fixes, one commit each, then a push.
 
