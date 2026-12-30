@@ -200,4 +200,5 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - Video (D58): `core/wrapped/video.ts` (size, rate, the two formats, `pickFormat`), `ui/wrapped/export.ts` (loaded on
   demand: probe, `renderScore`, fonts, avatar bitmap, progress, cancel) and `workers/wrapped-export.worker.ts`
   (protocol in `wrapped-export.protocol.ts`: `probe` → `format`; `encode` → `progress`…, then `done` or `error`).
+  The save screen shows the step, the percentage and an estimate of the time left, and has Cancel.
 - Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses. On the volume slider the arrows change the volume.

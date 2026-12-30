@@ -1,7 +1,7 @@
 // The end card's save screens, over the story: the video being made and then saved, or both picture cards, each with
 // its buttons. Closing the screen cancels a video still being made.
 import { Download } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Wrapped } from '../../core/wrapped/build';
 import { CARDS, type CardShape } from '../../core/wrapped/draw/card';
 import type { ExportProgress } from './export';
@@ -70,19 +70,32 @@ interface VideoProps {
   /** A video already made for this story, so that asking again does not make it again. */
   made: File | null;
   onMade: (file: File) => void;
+  onCancel: () => void;
 }
 
-function Video({ wrapped, avatar, made, onMade }: VideoProps) {
+function Video({ wrapped, avatar, made, onMade, onCancel }: VideoProps) {
   const [file, setFile] = useState(made);
   const [progress, setProgress] = useState<ExportProgress>({ step: 'checking', done: 0 });
   const [problem, setProblem] = useState<'unsupported' | 'failed' | null>(null);
+  const since = useRef(0);
 
   useEffect(() => {
     if (made) return;
     const stop = new AbortController();
     // the muxer and the worker are fetched only now
     import('./export')
-      .then(({ exportVideo }) => exportVideo(wrapped, avatar, (p) => !stop.signal.aborted && setProgress(p), stop.signal))
+      .then(({ exportVideo }) =>
+        exportVideo(
+          wrapped,
+          avatar,
+          (p) => {
+            if (stop.signal.aborted) return;
+            if (p.step !== 'video' || p.done === 0) since.current = performance.now();
+            setProgress(p);
+          },
+          stop.signal,
+        ),
+      )
       .then(
         (result) => {
           if (stop.signal.aborted) return;
@@ -113,12 +126,19 @@ function Video({ wrapped, avatar, made, onMade }: VideoProps) {
   }
   if (!file) {
     const percent = Math.round(progress.done * 100);
+    // judged from the frames so far, once there are enough of them to judge by
+    const left = progress.done > 0.08 && since.current ? Math.ceil((((performance.now() - since.current) / 1000) * (1 - progress.done)) / progress.done) : null;
     return (
       <div className="mt-4" data-testid="wrapped-video-progress" data-step={progress.step}>
         <p className="text-[14px]" role="status">{STEPS[progress.step]}</p>
         <progress className="mt-3 w-full" max={100} value={progress.step === 'video' ? percent : undefined} aria-label="Video progress" />
-        <p className="mono mt-1 text-[13px]">{progress.step === 'video' ? `${percent}%` : '\u00a0'}</p>
-        <p className="mt-3 text-[13px]">Made on this device; nothing is uploaded.</p>
+        <p className="mono mt-1 text-[13px]" data-testid="wrapped-video-percent">
+          {progress.step === 'video' ? `${percent}%${left === null ? '' : `, about ${left} s left`}` : '\u00a0'}
+        </p>
+        <p className="mt-3 text-[13px]">Made on this device; nothing is uploaded. You can switch tabs while it works.</p>
+        <button type="button" className="wrapped-pill mt-4" onClick={onCancel} data-testid="wrapped-video-cancel">
+          Cancel
+        </button>
       </div>
     );
   }
@@ -139,7 +159,7 @@ interface Props extends VideoProps {
   onClose: () => void;
 }
 
-export default function SavePanel({ kind, wrapped, avatar, made, onMade, onClose }: Props) {
+export default function SavePanel({ kind, wrapped, avatar, made, onMade, onClose }: Omit<Props, 'onCancel'>) {
   return (
     <div className="wrapped-list" data-testid="wrapped-save">
       <div className="mx-auto w-full max-w-[560px] px-5 py-6">
@@ -147,7 +167,7 @@ export default function SavePanel({ kind, wrapped, avatar, made, onMade, onClose
           Back to the story
         </button>
         <h2 className="mt-6 text-[24px] font-semibold">{kind === 'video' ? 'Save your video' : 'Save your pictures'}</h2>
-        {kind === 'video' ? <Video wrapped={wrapped} avatar={avatar} made={made} onMade={onMade} /> : <Images wrapped={wrapped} avatar={avatar} />}
+        {kind === 'video' ? <Video wrapped={wrapped} avatar={avatar} made={made} onMade={onMade} onCancel={onClose} /> : <Images wrapped={wrapped} avatar={avatar} />}
       </div>
     </div>
   );

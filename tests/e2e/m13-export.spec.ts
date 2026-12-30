@@ -132,7 +132,8 @@ test('a video still being made can be cancelled, and the page stays usable', asy
       }),
   );
   expect(longest).toBeLessThan(250);
-  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('wrapped-video-percent')).toContainText('%');
+  await page.getByTestId('wrapped-video-cancel').click();
   await expect(page.getByTestId('wrapped-save')).toHaveCount(0);
   await expect(page.getByTestId('wrapped-end')).toBeVisible();
   await expect.poll(() => page.workers().filter((w) => w.url().includes('wrapped-export')).length).toBe(0);
