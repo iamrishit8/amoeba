@@ -1,6 +1,6 @@
 // Slide 1: the year, the person and their creature.
 import { CENTRE, giant, INNER, M } from './common';
-import { drawPortrait } from './creature';
+import { creatureLook, drawPortrait } from './creature';
 import { popIn, rise, type Scene } from './scene';
 import { layout, line, paragraph } from './text';
 
@@ -17,7 +17,7 @@ export function opening(s: Scene): void {
   ctx.restore();
   giant(s, year, CENTRE, 540, INNER, 450, tone.ink);
   popIn(s, 0.35, CENTRE, 1070, () =>
-    drawPortrait(ctx, w.identity.creature, CENTRE, 1070, 270, s.t, { body: tone.card, rim: tone.ink, nucleus: tone.cardPop, eye: tone.card, vacuole: tone.cardInk }, c.word!, s.avatar),
+    drawPortrait(ctx, w.identity.creature, CENTRE, 1070, 270, s.t, creatureLook(tone), c.word!, s.avatar),
   );
   const style = { size: 104, min: 60, color: tone.ink, align: 'center' as const };
   const name = layout(ctx, c.word!, INNER, 3, style);

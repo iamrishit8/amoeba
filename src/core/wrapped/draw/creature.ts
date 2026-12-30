@@ -2,7 +2,7 @@
 // vacuole per language. It is on every slide, and stands in for the profile picture when there is none.
 import type { Creature } from '../identity';
 import { EYES } from '../data/look';
-import { disc } from './scene';
+import { disc, type Tone } from './scene';
 import { graphemes, line, type Ctx } from './text';
 
 export interface CreatureLook {
@@ -14,6 +14,8 @@ export interface CreatureLook {
 }
 
 const TAU = Math.PI * 2;
+
+export const creatureLook = (tone: Tone): CreatureLook => ({ body: tone.card, rim: tone.ink, nucleus: tone.cardPop, eye: tone.card, vacuole: tone.cardInk });
 
 /** The membrane as a closed curve. `r` is the average radius. */
 export function membrane(ctx: Ctx, c: Creature, x: number, y: number, r: number, t: number): void {

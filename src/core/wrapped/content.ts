@@ -200,7 +200,7 @@ const MAKE: Record<SlideId, (w: Wrapped) => Body> = {
       footnote: t.note,
     };
   },
-  persona: ({ persona }) => ({ kicker: COPY.persona.kicker, word: persona.name, lines: [persona.line, persona.evidence] }),
+  persona: ({ persona }) => ({ kicker: COPY.persona.kicker, word: persona.name, lines: [persona.line, persona.evidence.charAt(0).toUpperCase() + persona.evidence.slice(1)] }),
   summary: ({ metrics: m, persona }) => {
     const t = COPY.summary;
     const stats: Stat[] = [{ value: totalOf(m), label: m.contributions.value !== null ? t.contributions : t.commits }];

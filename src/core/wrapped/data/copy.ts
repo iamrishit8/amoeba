@@ -41,7 +41,7 @@ export const COPY = {
   opensource: { kicker: 'You gave to other people’s code', unit: ['repository that isn’t yours', 'repositories that aren’t yours'], commits: ['commit sent their way', 'commits sent their way'] },
   newrepos: { kicker: 'You planted something new', unit: ['new repository', 'new repositories'], star: 'Most starred', stars: ['star today', 'stars today'] },
   compare: { kicker: 'Next to {year}', up: 'more than {year}', down: 'quieter than {year}', same: 'the same pace as {year}', note: 'Public commits, pull requests and issues, as GitHub counts them' },
-  persona: { kicker: 'This year you were the' },
+  persona: { kicker: 'This year you were' },
   summary: {
     kicker: '{year}, wrapped',
     contributions: 'contributions',

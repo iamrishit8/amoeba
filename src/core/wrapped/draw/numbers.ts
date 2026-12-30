@@ -97,7 +97,7 @@ export function streak(s: Scene): void {
   giant(s, count(countUp(s, c.number!, 0.2, 1.1)), CENTRE, 800, INNER, 540, tone.ink);
   caption(s, c.unit!, 920, 0.45, 76, tone.ink, 1, 700);
   // a chain, one link per day, winding down the screen
-  const links = Math.min(c.number!, 60);
+  const links = Math.min(c.number!, 50);
   const perRow = links <= 8 ? links : 10;
   const rows = Math.ceil(links / perRow);
   const gap = 92;

@@ -5,8 +5,8 @@ import type { Wrapped } from '../build';
 import { slideContent } from '../content';
 import { COPY } from '../data/copy';
 import { STAGE, TIMING, TONES } from '../data/look';
-import { drawCreature } from './creature';
-import { box, clamp, easeOut, rise, toneOf, type Scene, type Tone } from './scene';
+import { creatureLook, drawCreature } from './creature';
+import { box, clamp, easeOut, rise, toneOf, type Scene } from './scene';
 import { SLIDE_DRAWINGS } from './slides';
 import { line, type Ctx } from './text';
 import { drawWorld } from './worlds';
@@ -32,8 +32,6 @@ export function settledTime(w: Wrapped, index: number): number {
   const s = w.story.slides[index];
   return s.start + s.duration * 0.93;
 }
-
-export const creatureLook = (tone: Tone) => ({ body: tone.card, rim: tone.ink, nucleus: tone.cardPop, eye: tone.card, vacuole: tone.cardInk });
 
 function footer(s: Scene): void {
   const { ctx, w, tone } = s;

@@ -164,7 +164,7 @@ the busiest-week slide gets the drop.
 **Phase 3: the story player**
 - [x] 3.1 `drawFrame` base: stage, type, transitions, the creature, first world and first palette
 - [x] 3.2 Slides 1–8
-- [ ] 3.3 Slides 9–16
+- [x] 3.3 Slides 9–16
 - [ ] 3.4 The other five worlds
 - [ ] 3.5 The other nine palettes, contrast-checked
 - [ ] 3.6 `Player.tsx`: timeline, progress bar, tap / keyboard / hold, resize, full screen, desktop framing
@@ -225,6 +225,9 @@ Defaults chosen where the plan was silent (say if any should change):
   year is "quiet" and gets Quiet Gardener; Steady Builder is the one for no standout habit.
 - Slide lengths, "ordinary" values and the 43 s target are in `data/slides.ts`; at most 14 slides. A year with no
   activity has no story. Without a busiest-day slide the music's drop goes on the heatmap.
+- Story look (phase 3): each slide fills the screen with the palette's background or one of its accents
+  (`data/look.ts`); words are in `data/copy.ts`. The creature has slowly blinking eyes (`EYES`). The streak chain
+  draws at most 50 links and the garden of new repositories at most 24 sprouts; the numbers above them are exact.
 - Genre fits, tempo ranges, drum patterns, scales and chord progressions are in `data/genres.ts`. The scales are
   major, major pentatonic, natural minor and dorian; a late share of 25% or more picks a minor one.
 - Saved stories are kept until deleted (the project retention setting does not apply); "Clear all data" removes them
