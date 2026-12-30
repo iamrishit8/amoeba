@@ -11,6 +11,7 @@ export const COPY = {
   publicOnly: 'Public activity only',
   exact: 'As GitHub’s own calendar counts it',
   visible: 'What your token can see',
+  privateRepo: 'a private project',
 
   opening: { kicker: 'Your year in code', soFar: 'Your year in code, so far', hello: 'Press play' },
   total: { kicker: 'You showed up', contributions: ['contribution', 'contributions'], commits: ['commit', 'commits'], pulls: ['pull request', 'pull requests'], issues: ['issue', 'issues'] },
@@ -36,6 +37,7 @@ export const COPY = {
     shortest: 'Shortest message',
     night: 'Latest night: {time}, {date}',
     written: ['message written', 'messages written'],
+    private: 'Private messages are never shown',
   },
   repos: { one: 'Your top repository', many: 'Your top {n} repositories', share: '{p}% of your commits went into {name}', commits: ['commit', 'commits'] },
   languages: { kicker: 'Your genres this year', more: 'plus {n} more', note: 'By each repository’s main language', sized: 'By the size of the code you committed to' },

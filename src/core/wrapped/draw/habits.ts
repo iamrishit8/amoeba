@@ -121,6 +121,8 @@ export function messages(s: Scene): void {
       box(ctx, M, top, INNER, height, 44, tone.card);
       draw();
     });
+  // nothing to quote: every message is private
+  if (!shortest) return;
   panel(1095, 200, 1.3, () => {
     line(ctx, shortLabel, M + 48, 1162, INNER - 96, { size: 36, weight: 500, color: tone.cardInk });
     line(ctx, shortest, M + 48, 1248, INNER - 96, { size: 64, min: 42, color: tone.cardPop });

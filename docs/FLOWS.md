@@ -145,7 +145,7 @@ request goes through `src/net/github.ts` (D51).
 **With a token** (optional): `parseToken` → a ref on the page (the field is emptied) → `fetchYear({ token })` →
 `githubFetch` adds `Authorization: Bearer` for `api.github.com` only. It is in no address, `WrappedData`, `Metrics`,
 message or store, and no worker gets it (D60). Then, after the profile: `POST /graphql` for the calendar (this year and
-last) and the repositories (D61); refused → a notice and the REST repository list instead; 401 → `bad-token`.
+last) and the repositories (D61); refused → a notice and the REST repository list instead; 401 → `bad-token`. The page builds everything from `redact(metrics)` unless the switch is on; `saveWrapped` redacts too (D62).
 
 **See an example** makes no request and stores nothing: `exampleMetrics()` (`core/wrapped/data/example.ts`) builds an
 invented year, runs it through `computeMetrics`, and from there it is the same path as a fetched story (with no profile

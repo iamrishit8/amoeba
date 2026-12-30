@@ -218,7 +218,7 @@ Notes from phase 6, for whoever builds it:
 - The example (`core/wrapped/data/example.ts`) builds `WrappedData`; give it any new required field.
 - [x] 7.1 Token field (collapsed, optional). In memory only: never stored, logged, put in a URL or in an error message; tested
 - [x] 7.2 GraphQL data: exact calendar, reviews, language sizes, private contributions if the token allows them
-- [ ] 7.3 Private repos: names hidden in story and exports by default ("a private project"), with a switch to show them;
+- [x] 7.3 Private repos: names hidden in story and exports by default ("a private project"), with a switch to show them;
       their commit messages never on a slide
 - [ ] 7.4 Bad, expired or too-narrow token messages; a short "how to make a read-only token" guide on the page
 

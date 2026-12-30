@@ -101,3 +101,47 @@ test('the token goes to api.github.com as a header and is kept nowhere', async (
   await expect(page.getByTestId('wrapped-token-forget')).toHaveCount(0);
   expect(await everything(page)).not.toContain(TOKEN);
 });
+
+const PRIVATE = /quetzal|nightfall|obsidian|zanzibar|wombat|marmalade|embargo|salary/i;
+
+/** The story as words: the list view holds every slide. */
+async function listView(page: Page) {
+  await page.getByTestId('wrapped-play').click();
+  await page.getByTestId('wrapped-list-toggle').click();
+  const text = await page.getByTestId('wrapped-list').textContent();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('wrapped-player')).toHaveCount(0);
+  return text!;
+}
+
+test('private repositories are nameless unless switched on, and never saved by name', async ({ page }) => {
+  await fakeGitHub(page, loadUser('private'), { token: { value: TOKEN, owner: 'fixture-noor' } });
+  await page.goto('/#wrapped');
+  await generate(page, 'fixture-noor', TOKEN);
+  await closeStory(page);
+
+  await expect(page.getByTestId('wrapped-row-contributions').getByTestId('wrapped-value')).toHaveText('172');
+  await expect(page.getByTestId('wrapped-row-reviews').getByTestId('wrapped-value')).toHaveText('6');
+  await expect(page.getByTestId('wrapped-row-top-repos')).toContainText('a private project');
+  expect(await page.locator('body').textContent()).not.toMatch(PRIVATE);
+  const list = await listView(page);
+  expect(list).toContain('a private project');
+  expect(list).not.toMatch(PRIVATE);
+  expect(await everything(page)).not.toMatch(PRIVATE);
+
+  await page.getByTestId('wrapped-show-private').check();
+  await expect(page.getByTestId('wrapped-row-top-repos')).toContainText('quetzal-payroll');
+  const named = await listView(page);
+  expect(named).toContain('quetzal-payroll');
+  // names on request, messages never
+  expect(named).not.toMatch(/zanzibar|wombat|marmalade|embargo|salary/i);
+
+  await page.reload();
+  await page.getByTestId('wrapped-open').click();
+  await closeStory(page);
+  await expect(page.getByTestId('wrapped-show-private')).toHaveCount(0);
+  await expect(page.getByTestId('wrapped-private')).toContainText('names are not saved');
+  expect(await page.locator('body').textContent()).not.toMatch(PRIVATE);
+  expect(await everything(page)).not.toMatch(PRIVATE);
+});

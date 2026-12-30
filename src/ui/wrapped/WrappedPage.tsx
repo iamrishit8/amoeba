@@ -10,6 +10,7 @@ import { WORLDS } from '../../core/wrapped/data/worlds';
 import { fetchYear } from '../../core/wrapped/github';
 import { parseLogin, parseToken, scrub } from '../../core/wrapped/input';
 import { computeMetrics, type Metrics } from '../../core/wrapped/metrics';
+import { hasPrivateNames, redact } from '../../core/wrapped/privacy';
 import { summarise } from '../../core/wrapped/summary';
 import { WrappedError, type ProblemKind, type Progress, type WrappedData } from '../../core/wrapped/types';
 import { deleteWrapped, listWrapped, loadWrapped, saveWrapped, type WrappedMeta } from '../../db/db';
@@ -87,7 +88,10 @@ function Results({ metrics, picture, example }: { metrics: Metrics; picture: boo
   const [noPicture, setNoPicture] = useState(false);
   const src = picture ? avatarSrc(metrics.avatarUrl) : null;
   const soFar = metrics.soFar ? ' so far' : '';
-  const wrapped = useMemo(() => buildWrapped(metrics), [metrics]);
+  // private repository names are hidden unless asked for, every time
+  const [showPrivate, setShowPrivate] = useState(false);
+  const view = useMemo(() => (showPrivate ? metrics : redact(metrics)), [metrics, showPrivate]);
+  const wrapped = useMemo(() => buildWrapped(view), [view]);
   // the story is what was asked for: it opens by itself, and the numbers wait underneath
   const [playing, setPlaying] = useState(true);
   return (
@@ -97,6 +101,24 @@ function Results({ metrics, picture, example }: { metrics: Metrics; picture: boo
       <p className="card px-5 py-3 text-[13px]" data-testid="wrapped-example-note">
         This is an example. The person, the repositories and every number are invented, nothing was requested, and it is not saved.
       </p>
+    )}
+    {(hasPrivateNames(metrics) || metrics.redacted) && (
+      <Card testId="wrapped-private">
+        {metrics.redacted ? (
+          <p className="text-[13px]">Private repositories show as “a private project”: their names are not saved. Generate again to choose to show them.</p>
+        ) : (
+          <>
+            <label className="flex items-start gap-2 text-[13px]">
+              <input type="checkbox" checked={showPrivate} onChange={(e) => setShowPrivate(e.target.checked)} data-testid="wrapped-show-private" />
+              Show the names of private repositories
+            </label>
+            <p className="muted mt-1 text-[12.5px]">
+              Off, they read “a private project” in the story, the numbers below, the pictures and the video. On, anything you save or share includes them.
+              Their commit messages are never shown, and their names are never saved in this browser.
+            </p>
+          </>
+        )}
+      </Card>
     )}
     {wrapped && (
       <Card>
@@ -117,9 +139,9 @@ function Results({ metrics, picture, example }: { metrics: Metrics; picture: boo
         </span>
       }
     >
-      {metrics.stopped && (
+      {view.stopped && (
         <p className="border-b border-[var(--line)] px-5 py-3 text-[13px] text-[var(--warn)]" data-testid="wrapped-partial">
-          Incomplete: {metrics.stopped}
+          Incomplete: {view.stopped}
         </p>
       )}
       {metrics.quiet ? (
@@ -135,7 +157,7 @@ function Results({ metrics, picture, example }: { metrics: Metrics; picture: boo
               <tr><th>What</th><th>{metrics.year}</th><th>How sure</th></tr>
             </thead>
             <tbody>
-              {summarise(metrics).map((r) => (
+              {summarise(view).map((r) => (
                 <tr key={r.id} data-testid={`wrapped-row-${r.id}`}>
                   <td>{r.label}{r.note && <div className="faint text-[12px]">{r.note}</div>}</td>
                   <td className="tnum [overflow-wrap:anywhere]" data-testid="wrapped-value">{r.value ?? <span className="faint">unknown</span>}</td>

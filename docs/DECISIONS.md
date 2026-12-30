@@ -690,3 +690,15 @@ D18–D24 record choices that were already in the code but never written down.
 - **Why:** One code path reads commits in both modes; GraphQL adds only what REST cannot say.
 - **Alternatives rejected:** Reading everything through GraphQL (no commit messages or times across repositories
   without one query per repository); failing when GraphQL is refused (the public story still works).
+
+## D62: Private repository names are removed from the metrics, not hidden at drawing time; private messages are never kept
+- **Date / phase:** 2026-12-31 · M13 (phase 7) · **Status:** Accepted
+- **Decision:** A commit or repository GitHub does not say is public counts as private in token mode. `metrics.ts` takes
+  words, the shortest and the latest-night message from public commits only (numbers such as "fix" commits count all).
+  `privacy.ts` `redact` replaces private names with "a private project"; the story, table, list view, pictures and video
+  are built from that result, and `saveWrapped` redacts again, so names are never stored. The switch to show them is off
+  each time, not remembered, and absent on a reopened story. Language names and totals from private work are kept and
+  shown: they name nothing.
+- **Why:** One place to get right, and what is not in the data cannot be drawn, exported or left on disk.
+- **Alternatives rejected:** Masking in the renderer (every new slide could forget); saving the names so a reopened story
+  can show them (private names at rest in the browser).

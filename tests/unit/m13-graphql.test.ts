@@ -56,7 +56,7 @@ describe('token mode', () => {
   it('for someone else’s username shows only what anyone sees, and says so', async () => {
     const { metrics } = await read({ token: { value: TOKEN, owner: 'someone-else' } });
     expect(metrics.commits.value).toBe(truth.publicCommits);
-    expect(metrics.notices.join(' ')).toContain('belongs to someone-else');
+    expect(metrics.notices.join(' ')).toContain('token is not fixture-noor’s own');
   });
 
   it('a refused token is its own problem', async () => {

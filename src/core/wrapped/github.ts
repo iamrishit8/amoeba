@@ -292,7 +292,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     }
     out.calendar = found.calendar;
     const own = found.viewer.toLowerCase() === name.toLowerCase();
-    if (!own) out.notices.push(`The token belongs to ${found.viewer}, not ${name}: GitHub shows it no more of ${name}’s private work than it shows anyone, apart from repositories you both can see.`);
+    if (!own) out.notices.push(`The token is not ${name}’s own: GitHub shows it no more of ${name}’s private work than it shows anyone, apart from repositories you both can see.`);
     else if (found.calendar.restricted > 0) {
       out.notices.push(`${found.calendar.restricted} contributions are in repositories this token cannot see into: the calendar counts them, the repository and habit slides do not. Give the token access to more repositories to include them.`);
     }

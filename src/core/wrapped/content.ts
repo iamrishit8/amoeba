@@ -134,8 +134,8 @@ const MAKE: Record<SlideId, (w: Wrapped) => Body> = {
         ...(c.fixes ? [{ value: c.fixes, label: plural(c.fixes, t.fixes) }] : []),
         ...(c.words.length ? [] : [{ value: c.count, label: plural(c.count, t.written) }]),
       ],
-      lines: [t.shortest, `“${c.shortest}”`, ...(night ? [fill(t.night, { time: night.time, date: dayName(night.date) }), `“${night.message}”`, night.repo] : [])],
-      footnote: partial(m),
+      lines: [...(c.shortest ? [t.shortest, `“${c.shortest}”`] : []), ...(night ? [fill(t.night, { time: night.time, date: dayName(night.date) }), `“${night.message}”`, night.repo] : [])],
+      footnote: partial(m) ?? (m.privateMessages ? t.private : undefined),
     };
   },
   repos: ({ metrics: m }) => {

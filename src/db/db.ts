@@ -4,6 +4,7 @@ import { openDB, type IDBPDatabase } from 'idb';
 import type { CachedFile } from '../core/pipeline';
 import type { Analysis, FileUnit } from '../core/types';
 import { METRICS_VERSION, type Metrics } from '../core/wrapped/metrics';
+import { redact } from '../core/wrapped/privacy';
 
 export type Retention = '1d' | '7d' | '30d' | 'forever';
 export const RETENTION_MS: Record<Retention, number | null> = {
@@ -88,7 +89,7 @@ export async function listProjects(): Promise<ProjectMeta[]> {
   return all.sort((a, b) => b.createdAt - a.createdAt);
 }
 
-// ---- GitHub Wrapped: computed metrics only, never the commit list or a token ----
+// ---- GitHub Wrapped: computed metrics only, never the commit list, a token or a private repository's name ----
 
 interface WrappedRecord {
   key: string;
@@ -113,7 +114,7 @@ export async function saveWrapped(metrics: Metrics, now = Date.now()): Promise<v
   const key = wrappedKey(metrics.login, metrics.year);
   const before = (await tx.store.get(key)) as WrappedRecord | undefined;
   const worse = metrics.stopped !== null && before?.metrics.version === METRICS_VERSION && before.metrics.stopped === null;
-  if (!worse) await tx.store.put({ key, savedAt: now, metrics } satisfies WrappedRecord);
+  if (!worse) await tx.store.put({ key, savedAt: now, metrics: redact(metrics) } satisfies WrappedRecord);
   await tx.done;
 }
 

@@ -30,6 +30,7 @@ export interface RepoShare {
   language: string | null;
   stars: number;
   own: boolean;
+  private?: boolean;
 }
 
 export interface Metrics {
@@ -49,6 +50,10 @@ export interface Metrics {
   exact?: boolean;
   /** Languages are weighed by the size of each repository’s code. */
   languagesBySize?: boolean;
+  /** The names of private repositories have been taken out (privacy.ts): a saved story never has them. */
+  redacted?: boolean;
+  /** Commit messages from private repositories were left out of the words and quotes. */
+  privateMessages?: boolean;
   /** Why fetching ended early. */
   stopped: string | null;
   notices: string[];
@@ -90,8 +95,8 @@ export interface Metrics {
   issues: Fact<number | null>;
   /** Token mode only. */
   reviews: Fact<number | null>;
-  openSource: Fact<{ count: number; commits: number; repos: string[] } | null>;
-  newRepos: Fact<{ count: number; mostStarred: { name: string; stars: number } | null } | null>;
+  openSource: Fact<{ count: number; commits: number; repos: string[]; private?: string[] } | null>;
+  newRepos: Fact<{ count: number; mostStarred: { name: string; stars: number; private?: boolean } | null } | null>;
   previous: Fact<{ year: number; total: number; now: number; change: number } | null>;
 }
 
@@ -213,8 +218,10 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
   const week = fact(own.length ? { days: weekdays, total: own.length, weekendShare: (weekdays[0] + weekdays[6]) / own.length } : null, habitConf, 'commit search', habitNote);
 
   const written = own.filter((c) => !c.merge && c.message.trim());
+  // counted with the rest, but never quoted: no word or message from a private repository is kept
+  const quotable = written.filter((c) => !c.private);
   const words = tally(
-    written.flatMap((c) =>
+    quotable.flatMap((c) =>
       c.message
         .toLowerCase()
         .replace(/^\w+(\([^)]*\))?!?:/, '')
@@ -226,13 +233,14 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
     .slice(0, 5);
   /** Minutes since 05:00, so that 04:59 is the latest a night gets. Without an offset the time means nothing. */
   const lateness = (c: Commit) => (hourOf(c) * 60 + Number(c.at.slice(14, 16)) - 300 + 1440) % 1440;
-  const night = written.filter((c) => hasOffset(c) && isLate(hourOf(c))).reduce<Commit | null>((best, c) => (!best || lateness(c) > lateness(best) ? c : best), null);
+  const night = quotable.filter((c) => hasOffset(c) && isLate(hourOf(c))).reduce<Commit | null>((best, c) => (!best || lateness(c) > lateness(best) ? c : best), null);
   const messages = fact(
     written.length
       ? {
           count: written.length,
           words,
-          shortest: written.reduce((best, c) => (c.message.trim().length < best.length ? c.message.trim() : best), written[0].message.trim()),
+          /** Empty when every message is private. */
+          shortest: quotable.reduce((best, c) => (!best || c.message.trim().length < best.length ? c.message.trim() : best), ''),
           fixes: written.filter((c) => /\b(fix|fixes|fixed|fixing|hotfix|bugfix)\b/i.test(c.message)).length,
           latestNight: night && { time: night.at.slice(11, 16), date: localDay(night), message: night.message, repo: shortName(night.repo, d.login) },
         }
@@ -245,9 +253,11 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
   // ---- where the work went ----
   const info = new Map<string, Repo>(d.repos.map((r) => [r.fullName, r]));
   const perRepo = tally(d.commits.map((c) => c.repo));
+  const hidden = new Set([...d.repos.filter((r) => r.private).map((r) => r.fullName), ...d.commits.filter((c) => c.private).map((c) => c.repo)]);
+  const secret = (full: string) => (hidden.has(full) ? { private: true } : {});
   const isOwn = (full: string) => full.toLowerCase().startsWith(`${d.login.toLowerCase()}/`);
   const topRepos = fact(
-    perRepo.slice(0, 5).map(([full, n]) => ({ name: shortName(full, d.login), fullName: full, commits: n, language: info.get(full)?.language ?? null, stars: info.get(full)?.stars ?? 0, own: isOwn(full) })),
+    perRepo.slice(0, 5).map(([full, n]) => ({ name: shortName(full, d.login), fullName: full, commits: n, language: info.get(full)?.language ?? null, stars: info.get(full)?.stars ?? 0, own: isOwn(full), ...secret(full) })),
     detail,
     'commit search',
     basis,
@@ -272,11 +282,11 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
     bySize ? 'the size of each language in each repository, weighted by commits' : 'the main language of each repository',
   );
   const others = perRepo.filter(([full]) => !isOwn(full));
-  const openSource = fact(known ? { count: others.length, commits: others.reduce((s, [, n]) => s + n, 0), repos: others.slice(0, 5).map(([full]) => full) } : null, detail, 'commit search', basis);
+  const openSource = fact(known ? { count: others.length, commits: others.reduce((s, [, n]) => s + n, 0), repos: others.slice(0, 5).map(([full]) => full), ...(d.token ? { private: others.slice(0, 5).map(([full]) => full).filter((full) => hidden.has(full)) } : {}) } : null, detail, 'commit search', basis);
   const created = d.repos.filter((r) => r.own && !r.fork && r.createdAt?.startsWith(String(year)));
   const star = created.reduce<Repo | null>((best, r) => (r.stars > (best?.stars ?? 0) ? r : best), null);
   const newRepos = fact(
-    d.stopped && d.repos.length === 0 ? null : { count: created.length, mostStarred: star && { name: shortName(star.fullName, d.login), stars: star.stars } },
+    d.stopped && d.repos.length === 0 ? null : { count: created.length, mostStarred: star && { name: shortName(star.fullName, d.login), stars: star.stars, ...secret(star.fullName) } },
     d.stopped ? 'heuristic' : 'resolved',
     'repository list',
     'stars are today’s count',
@@ -302,6 +312,7 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
     quiet: exact ? exact.total === 0 && d.commits.length === 0 && !prsOpened && !issues : !d.stopped && d.commits.length === 0 && !commitHits && !prsOpened && !prsMerged && !issues,
     ...(d.token ? { token: true } : {}),
     ...(exact ? { exact: true } : {}),
+    ...(written.length > quotable.length ? { privateMessages: true } : {}),
     ...(bySize ? { languagesBySize: true } : {}),
     sampled: d.sampled,
     stopped: d.stopped?.message ?? null,
