@@ -57,6 +57,7 @@ flowchart LR
 | `src/core/search.ts` | Symbol + full-text search index. | Built lazily in the coordinator. |
 | `src/core/node-env.ts` | Node implementation of the pipeline environment (tests/bench). | |
 | `src/core/wrapped/` | GitHub Wrapped (M13), pure and apart from the analysis: `input.ts` (username or profile link → login, with a plain reason when it cannot). | D51 |
+| `src/net/github.ts` | The only door to another origin (D51): `githubFetch` (https, `api.github.com` and `avatars.githubusercontent.com` only, no cookies or referrer; tells offline from blocked by CSP), `API_ROOT`, `avatarSrc`. | `m13-net.test.ts` fails if another file makes a network call or names another origin. |
 | `src/workers/` | `analysis.worker.ts` (coordinator), `pool.ts` + `parse.worker.ts` (parsing), `l2.worker.ts`, `protocol.ts`, `client.ts`. | |
 | `src/db/db.ts` | IndexedDB stores: `projects`, `analyses`, `sources`, `cache`, `settings`, `handles`. | Retention + quota handling. |
 | `src/store/store.ts` | Single Zustand store: app status, settings, current analysis, tab, source panel, cross-view focus. | |

@@ -25,6 +25,11 @@ core ──► core            (never ui, store, workers, db, DOM)
 - `src/core` must run in Node: no `window`, `document`, React or IndexedDB. Check with `npm test`.
 - Anything that can take more than ~50 ms on a large repo runs in a worker.
 
+### Network (GitHub Wrapped only, D51)
+- No `fetch` or other network call outside `src/net/github.ts`, and no address of another origin anywhere else.
+- Code in `src/core/wrapped` takes `fetch` as an argument, so tests answer in GitHub's place (`tests/wrapped-mock.ts`).
+  No test calls the real GitHub.
+
 ### Analysis code
 - Every fact you add to `Analysis` has `conf: Confidence` and a location (`file`, `line`) or `Evidence[]`.
 - If you can't determine something, emit `unresolved` with the reason; don't drop it and don't guess.
@@ -194,7 +199,7 @@ Run through this on your own diff before committing (and when reviewing someone 
 - [ ] No re-computation in render that should be `useMemo`'d.
 
 **Privacy and safety**
-- [ ] No new network requests. No `eval` / `new Function` on user code.
+- [ ] No new network requests (GitHub Wrapped goes through `src/net/github.ts` only). No `eval` / `new Function` on user code.
 - [ ] Text that comes from analysed code is never injected as HTML: Markdown goes through `MarkdownDoc` (raw HTML
       escaped), Mermaid stays `securityLevel: 'strict'`, report strings go through `md()` in `report.ts`.
 
