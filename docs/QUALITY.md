@@ -352,6 +352,15 @@ is the colour of the words), Constellation stars are fainter, and the footer and
 frame, brightness changes of 0.1 or more and back (WCAG 2.3.1). Worst second over a quarter of the frame: 1 (limit 3),
 from the circle that opens at a slide change. Tapping through faster than that is the viewer's own doing.
 
+## GitHub Wrapped, look review (M13 3.9, 2026-12-30)
+
+Every slide for five invented users and three hostile ones (very long, Japanese, Arabic text), all six worlds, the
+transitions, and the player at 1280 × 800 and 390 × 844. Fixed: calendar days without activity were invisible; a lone
+"new repository" sprout ran into its caption; the comparison footnote was cut off (footnotes now wrap); message counts
+sat far from their words; short lists left large holes; a wipe between two slides of one colour looked like
+overlapping text (the circle now has a rim). Contrast and flash checks re-run after the changes: same results.
+Not judged: how it looks to someone other than its builder (phase 8).
+
 ## GitHub Wrapped, frame times (M13 3.8, 2026-12-30)
 
 MacBook (Apple M2), Chromium with Metal, canvas 950 × 1688 (desktop at 2× density). The machine was busy with other

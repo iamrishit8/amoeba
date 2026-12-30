@@ -25,7 +25,7 @@ export function opensource(s: Scene): void {
     });
   });
   const stat = c.stats[0];
-  if (stat) caption(s, `${count(stat.value)} ${stat.label}`, 1630, 1.4, 56, tone.pop, 1, 700);
+  if (stat) caption(s, `${count(stat.value)} ${stat.label}`, Math.min(1630, 990 + lift + rows.length * 134), 1.4, 56, tone.pop, 1, 700);
 }
 
 function star(s: Scene, x: number, y: number, r: number, color: string): void {
@@ -60,7 +60,7 @@ export function newrepos(s: Scene): void {
     const inRow = Math.min(perRow, sprouts - Math.floor(i / perRow) * perRow);
     const x = CENTRE + ((i % perRow) - (inRow - 1) / 2) * step + (random() - 0.5) * 30;
     const ground = (rows > 2 ? 920 : 990) + lift + Math.floor(i / perRow) * 112;
-    const height = (50 + random() * 40) * size;
+    const height = (45 + random() * 25) * size;
     const base = ground + 40 * size;
     const grow = easeOut(progress(s, 0.6 + i * 0.05, 0.6));
     if (grow <= 0) continue;
@@ -72,6 +72,13 @@ export function newrepos(s: Scene): void {
     ctx.moveTo(x, base);
     ctx.quadraticCurveTo(x, base - height * 0.5, x + sway, base - height * grow);
     ctx.stroke();
+    // two leaves half way up
+    ctx.fillStyle = tone.ink;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(x + side * 24 * size * grow, base - height * grow * (0.42 + side * 0.06), 26 * size * grow, 11 * size * grow, side * -0.5, 0, TAU);
+      ctx.fill();
+    }
     disc(ctx, x + sway, base - height * grow, 25 * size * grow, tone.ink);
     disc(ctx, x + sway, base - height * grow, 9 * size * grow, tone.pop2);
   }

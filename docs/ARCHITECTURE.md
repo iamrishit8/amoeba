@@ -178,4 +178,11 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - The avatar is loaded by `loadAvatar` in `net/github.ts`, CORS-clean so the canvas can be exported (phase 5).
 - `slideText` fills a polite live region for the current slide and the "view as list" panel. With reduced motion the
   clock never runs: `drawFrame` gets `still`, and slides are advanced by hand.
+- For phase 4 (music): `Score.notes` are in beats at `score.bpm`, and slides start on bar lines, so
+  `seconds = beat * 60 / bpm`. The player starts by itself after a fetch, when the browser's user activation is usually
+  gone, so an `AudioContext` will be suspended: it needs a visible "tap for sound" (or start muted) and must not hold
+  the pictures back while it waits. `muted` already lives in the player (`localStorage` `amoeba.wrapped.muted`, key M)
+  but has no button yet. Pause, hold, seek, the list view and a hidden tab all go through the `Clock`, so the audio
+  clock gets them by implementing it. Under reduced motion the clock never runs: decide there whether music may play.
+  The avatar and fonts are loaded before the clock starts, after one pre-paint of every slide.
 - Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses.

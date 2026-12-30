@@ -4,7 +4,7 @@ import { WEEKDAYS } from '../data/copy';
 import { isLate } from '../metrics';
 import { caption, CENTRE, giant, headline, INNER, M } from './common';
 import { box, countUp, disc, easeOut, popIn, progress, rise, type Scene } from './scene';
-import { layout, line, paragraph } from './text';
+import { layout, line, paragraph, setFont } from './text';
 
 const TAU = Math.PI * 2;
 
@@ -94,13 +94,20 @@ export function messages(s: Scene): void {
   const sizes = [190, 138, 108, 86, 72];
   const colours = [tone.pop, tone.ink, tone.pop2, tone.ink, tone.pop];
   const stat = c.stats[0];
-  let y = 270;
-  c.rows.slice(0, 5).forEach((word, i) => {
-    y += sizes[i] * 0.98;
+  const words = c.rows.slice(0, 5);
+  // the stack sits in the middle of the space between the headline and the panels
+  const tall = words.reduce((sum, _, i) => sum + sizes[i] * 1.04, 0);
+  let y = 290 + Math.max(0, (660 - tall) / 2);
+  words.forEach((word, i) => {
+    y += sizes[i] * 1.04;
     const at = y;
     rise(s, 0.2 + i * 0.16, () => {
-      const size = line(ctx, word.label, M, at, INNER - 130, { size: sizes[i], min: Math.round(sizes[i] * 0.55), color: colours[i] });
-      line(ctx, `×${word.detail}`, M + INNER, at - size * 0.05, 120, { size: 36, weight: 500, family: 'mono', color: tone.soft, align: 'right' });
+      const room = INNER - 170;
+      const size = line(ctx, word.label, M, at, room, { size: sizes[i], min: Math.round(sizes[i] * 0.55), color: colours[i] });
+      // the count follows its word
+      setFont(ctx, size);
+      const end = M + Math.min(room, ctx.measureText(word.label).width);
+      line(ctx, `×${word.detail}`, end + 28, at, 140, { size: 40, weight: 500, family: 'mono', color: tone.soft });
     });
   });
   if (stat && c.rows.length) caption(s, `${count(stat.value)} ${stat.label}`, 1040, 1.1, 58, tone.ink, 1, 700);

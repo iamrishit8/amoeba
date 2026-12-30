@@ -10,7 +10,7 @@ Statuses: `[ ]` open · `[~]` in progress · `[x]` done. Each milestone is done 
 **M12 is built and waiting for owner review** (2026-12-02; dev server at http://localhost:5173): rename (slice 0),
 robustness (1), scale + performance (2), browsers + deploy + README (3). Suites: 295 unit (+3 opt-in benches); 61 e2e
 (59 by default + the opt-in frame-time and screenshot specs), passing in Chromium, Firefox and WebKit (`BROWSERS=all`: 173 passed, 10 skipped).
-**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phase 1 done, phase 2 is next). It goes ahead of the follow-ups listed
+**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phases 1 to 3 done, phase 4, music, is next). It goes ahead of the follow-ups listed
 under M10, M12 and U2, and the backlog.
 
 ---
@@ -36,7 +36,7 @@ under M10, M12 and U2, and the backlog.
 | M11 | ~~AI Q&A (bring-your-own key) + AI-enhanced summaries~~ | ❌ dropped 2026-12-01 (D45) |
 | M12 | Scale hardening, robustness tests, performance pass, polish + rename to **amoeba** | ✅ built 2026-12-02 (review pending) |
 | U2 | Visual redesign (warm palette, mono type, new diagrams) + rename to **imex** | ✅ 2026-11-19 |
-| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phase 1 of 8 done 2026-12-30 |
+| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phases 1–3 of 8 done 2026-12-30 |
 
 ---
 
@@ -172,7 +172,7 @@ the busiest-week slide gets the drop.
       3 per second
 - [x] 3.8 Frame budget: 60 fps on the dev Mac, worst frame under 33 ms, numbers in QUALITY.md. E2E: play to the end, keyboard,
       reduced motion, very long and non-Latin names
-- [ ] 3.9 Self-review of screenshots of every slide in every world; problems fixed before moving on
+- [x] 3.9 Self-review of screenshots of every slide in every world; problems fixed before moving on
 
 **Phase 4: music**
 - [ ] 4.1 `synth.ts`: instruments and one mix chain with a limiter
@@ -205,7 +205,10 @@ the busiest-week slide gets the drop.
 - [ ] 7.4 Bad, expired or too-narrow token messages; a short "how to make a read-only token" guide on the page
 
 **Phase 8: the owner's part** (nothing here blocks phases 1–7)
-- [ ] 8.1 Review the look: slides, worlds, palettes, personalities, wording
+- [ ] 8.1 Review the look: slides, worlds, palettes, personalities, wording. Defaults taken in phase 3, to confirm: the
+  story opens by itself after Generate and on reopening, with the numbers under it; wide screens frame the 9:16 stage
+  in the palette's background with arrows beside it; scenery is dimmed behind text (more on accent slides); the footer
+  is larger than first drawn; the end card has Replay and Done only until phase 5
 - [ ] 8.2 Review the sound: the six genres. One that is not good enough is dropped
 - [ ] 8.3 Create a read-only GitHub token, try it in the app, compare the numbers with the GitHub profile page
 - [ ] 8.4 Try it in real Safari and on a real phone; post one exported video to a real app; watch a whole story on an idle

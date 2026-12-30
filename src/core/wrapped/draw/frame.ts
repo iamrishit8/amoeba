@@ -8,7 +8,7 @@ import { STAGE, TIMING, TONES, VEIL } from '../data/look';
 import { creatureLook, drawCreature } from './creature';
 import { box, clamp, easeOut, rise, toneOf, type Scene } from './scene';
 import { SLIDE_DRAWINGS } from './slides';
-import { line, type Ctx } from './text';
+import { layout, line, paragraph, type Ctx } from './text';
 import { drawWorld } from './worlds';
 
 export interface FrameOptions {
@@ -66,7 +66,10 @@ function paint(ctx: Ctx, w: Wrapped, index: number, t: number, options: FrameOpt
   ctx.restore();
   footer(s);
   if (content.footnote) {
-    rise(s, 0.9, () => line(ctx, content.footnote!, 84, 1704, 720, { size: 34, min: 28, weight: 500, color: tone.soft }), 20);
+    // two lines at most, the last on the same baseline whatever the length
+    const style = { size: 34, min: 28, weight: 500, color: tone.soft };
+    const { lines, size } = layout(ctx, content.footnote, 720, 2, style);
+    rise(s, 0.9, () => void paragraph(ctx, content.footnote!, 84, 1712 - (lines.length - 1) * size * 1.12, 720, 2, style), 20);
   }
   ctx.restore();
 }
@@ -93,6 +96,12 @@ export function drawFrame(ctx: Ctx, w: Wrapped, t: number, options: FrameOptions
     ctx.clip();
     paint(ctx, w, index, time, options);
     ctx.restore();
+    // a rim on the circle, so the change reads as a wipe even between two slides of one colour
+    ctx.strokeStyle = toneOf(w.identity.palette, TONES[slide.id]).pop;
+    ctx.lineWidth = 28 * (1 - open);
+    ctx.beginPath();
+    ctx.arc(x, y, 40 + easeOut(open) * Math.hypot(W, H), 0, Math.PI * 2);
+    ctx.stroke();
   } else {
     paint(ctx, w, index, time, options);
   }

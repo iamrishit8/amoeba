@@ -73,7 +73,10 @@ export function heatmap(s: Scene): void {
       ctx.save();
       // a day still to come is fainter than a quiet one
       ctx.globalAlpha *= n === undefined ? 0.35 * p : p;
-      box(ctx, cx, cy, cell, cell, 9, tone.card);
+      ctx.save();
+      ctx.globalAlpha *= 0.13;
+      box(ctx, cx, cy, cell, cell, 9, tone.ink);
+      ctx.restore();
       if (n) {
         ctx.globalAlpha *= 0.4 + 0.6 * clamp(Math.sqrt(n / max));
         const grow = (1 - p) * 10;

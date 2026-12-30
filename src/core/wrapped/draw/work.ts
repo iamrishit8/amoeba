@@ -37,7 +37,7 @@ export function repos(s: Scene): void {
       box(ctx, x, top + height - (leader ? 72 : 36), bar, leader ? 24 : 14, 12, leader ? tone.bg : tone.cardPop);
     }, 120);
   });
-  caption(s, c.lines[0], 1610, 0.4 + rows.length * 0.32, 42, tone.ink, 2);
+  caption(s, c.lines[0], Math.min(1610, y + 90), 0.4 + rows.length * 0.32, 46, tone.ink, 2);
 }
 
 /** A stack of genres, each as tall as its share. */
@@ -52,9 +52,11 @@ export function languages(s: Scene): void {
   const weights = rows.map((r) => Math.sqrt(r.value));
   const sum = weights.reduce((a, b) => a + b, 0);
   const spare = space - least * rows.length;
-  let y = 660;
+  const heights = weights.map((v) => Math.min(360, least + (spare * v) / sum));
+  // a short stack (one or two languages) moves down to the middle
+  let y = 660 + Math.max(0, space - heights.reduce((a, b) => a + b, 0)) / 2;
   rows.forEach((row, i) => {
-    const height = Math.min(360, least + (spare * weights[i]) / sum);
+    const height = heights[i];
     const top = y;
     y += height + gap;
     const delay = 0.5 + i * 0.15;
