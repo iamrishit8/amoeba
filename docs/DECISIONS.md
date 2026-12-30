@@ -604,3 +604,15 @@ D18–D24 record choices that were already in the code but never written down.
 - **Why:** No audio licences, no large files, every user gets their own tune, and nothing is uploaded to make the video.
 - **Alternatives rejected:** Licensed or bundled tracks (rights, size, same for everyone); `MediaRecorder` (records in real time and
   drops frames on slow machines); ffmpeg.wasm (tens of MB); `mp4-muxer` (deprecated in favour of `mediabunny`).
+
+## D54: Commits found by GitHub's search are counted once, by sha
+- **Date / phase:** 2026-12-30 · M13 (phase 1) · **Status:** Accepted
+- **Context:** Checked against the live API: commit search returns the same commit once for every repository that carries
+  a copy of it (hundreds, for a commit in a much-copied repository), and `total_count` counts them all. It also answers a
+  search for a login that does not exist with unrelated results instead of nothing.
+- **Decision:** Commits are de-duplicated by sha; a copy in the person's own repository wins, else the repository that holds
+  most of their commits. The profile is requested first, so an unknown login never reaches the search. `commitHits` keeps
+  the raw count: it is the only figure available for last year, and for years too large to fetch whole.
+- **Why:** Counting hits would multiply a person's year by the number of copies of their repositories.
+- **Alternatives rejected:** `total_count` as the number (wrong); filtering by `fork:false` (copies are often not forks).
+
