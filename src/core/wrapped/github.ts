@@ -2,6 +2,7 @@
 // a search returns at most 1,000 results), pull request and issue counts, and last year's totals. `fetch` is passed
 // in: the app gives `githubFetch` (the only door out, D51), tests give a pretend GitHub.
 import { API_ROOT } from '../../net/github';
+import { calendarQuery, readCalendar, readRepo, repositoriesQuery, type GraphqlReply } from './graphql';
 import { scrub } from './input';
 import { WrappedError, type Commit, type Counts, type Fetch, type Progress, type Repo, type WrappedData } from './types';
 
@@ -45,7 +46,7 @@ interface SearchCommit {
   sha: string;
   parents?: unknown[];
   commit: { author: { date: string }; message: string };
-  repository: { full_name: string };
+  repository: { full_name: string; private?: boolean };
 }
 interface Search {
   total_count: number;
@@ -58,6 +59,7 @@ interface ApiRepo {
   stargazers_count: number;
   created_at: string;
   fork: boolean;
+  private?: boolean;
   owner: { login: string };
 }
 
@@ -66,6 +68,8 @@ interface Hit {
   message: string;
   merge: boolean;
   repos: string[];
+  /** The repositories among them that everyone can see. */
+  open: Set<string>;
 }
 
 /** One commit per sha. A copy in the person's own repository wins, else the repository that holds most of their commits. */
@@ -75,7 +79,11 @@ function settle(hits: Map<string, Hit>, login: string): Commit[] {
   const own = `${login.toLowerCase()}/`;
   const rank = (r: string) => (r.toLowerCase().startsWith(own) ? 1e9 : 0) + (weight.get(r) ?? 0);
   return [...hits]
-    .map(([sha, h]) => ({ sha, at: h.at, message: h.message, merge: h.merge, repo: h.repos.reduce((best, r) => (rank(r) > rank(best) ? r : best)) }))
+    .map(([sha, h]): Commit => {
+      // a commit anyone can see is told as the public copy
+      const among = h.open.size ? [...h.open] : h.repos;
+      return { sha, at: h.at, message: h.message, merge: h.merge, repo: among.reduce((best, r) => (rank(r) > rank(best) ? r : best)), ...(h.open.size ? {} : { private: true }) };
+    })
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
@@ -116,8 +124,9 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
   /** One request, waiting out GitHub's rate limits. An `optional` one is given up (null) instead of waited for. */
   async function call(path: string): Promise<Response>;
   async function call(path: string, optional: true): Promise<Response | null>;
-  async function call(path: string, optional = false): Promise<Response | null> {
-    const bucket = path.startsWith('/search/') ? path.split('?')[0] : 'core';
+  async function call(path: string, optional: false, body: string): Promise<Response>;
+  async function call(path: string, optional = false, body?: string): Promise<Response | null> {
+    const bucket = path.startsWith('/search/') ? path.split('?')[0] : path === '/graphql' ? 'graphql' : 'core';
     for (let attempt = 0; ; attempt++) {
       signal?.throwIfAborted();
       const known = limits.get(bucket);
@@ -126,10 +135,11 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
         limits.delete(bucket);
         await pause(known.reset + 1000);
       }
-      const res = await ask(`${API_ROOT}${path}`, { signal, token });
+      const res = await ask(`${API_ROOT}${path}`, { signal, token, body });
       const remaining = res.headers.get('x-ratelimit-remaining');
       const reset = Number(res.headers.get('x-ratelimit-reset') ?? 0) * 1000;
       if (remaining !== null && reset) limits.set(bucket, { remaining: Number(remaining), reset });
+      if (res.status === 401 && token) throw new WrappedError('bad-token', 'GitHub did not accept the token. It may be mistyped, expired or revoked. Make a new one, or generate without it.');
       if (res.status >= 500) throw new WrappedError('github', `GitHub had a problem (status ${res.status}). Try again in a moment.`);
       if (res.status !== 403 && res.status !== 429) return res;
       const retryAfter = Number(res.headers.get('retry-after') ?? 0) * 1000;
@@ -146,6 +156,20 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     const res = await call(path);
     if (!res.ok) throw new WrappedError('github', `GitHub refused a request (status ${res.status}).`);
     return (await res.json()) as T;
+  }
+
+  /** One GraphQL question (token mode). `null`: GitHub will not answer it for this token. */
+  async function graphql(body: string): Promise<GraphqlReply['data'] | null> {
+    for (let attempt = 0; attempt <= RETRIES; attempt++) {
+      const res = await call('/graphql', false, body);
+      if (!res.ok) return null;
+      const reply = (await res.json()) as GraphqlReply;
+      if (!reply.errors?.some((e) => e.type === 'RATE_LIMITED')) return reply.data ?? null;
+      const reset = Number(res.headers.get('x-ratelimit-reset') ?? 0) * 1000;
+      limits.delete('graphql');
+      await pause(Math.max(now() + 2000, reset ? reset + 1000 : now() + 60_000));
+    }
+    throw new WrappedError('rate-limit', 'GitHub keeps refusing: the request limit is used up. Try again later.');
   }
 
   // ---- profile: without it there is nothing to show, so its failures are thrown ----
@@ -172,6 +196,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     monthlyHits: null,
     notices: [],
     stopped: null,
+    ...(token ? { token: true, calendar: null } : {}),
   };
   const out: WrappedData = data;
   let copies = 0;
@@ -187,12 +212,15 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     for (const item of items) {
       fetched++;
       const repo = item.repository.full_name;
+      // with a token, a repository that does not say it is public is taken to be private
+      const open = token ? item.repository.private === false : item.repository.private !== true;
       const known = hits.get(item.sha);
+      if (known && open) known.open.add(repo);
       if (known) {
         copies++;
         if (!known.repos.includes(repo)) known.repos.push(repo);
       } else {
-        hits.set(item.sha, { at: item.commit.author.date, message: item.commit.message.split('\n', 1)[0].slice(0, 200), merge: (item.parents?.length ?? 1) > 1, repos: [repo] });
+        hits.set(item.sha, { at: item.commit.author.date, message: item.commit.message.split('\n', 1)[0].slice(0, 200), merge: (item.parents?.length ?? 1) > 1, repos: [repo], open: new Set(open ? [repo] : []) });
       }
     }
     report('commits');
@@ -254,7 +282,38 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     }
   };
 
+  /** GitHub's own calendar, and the repositories as the token sees them. Reports whether the latter came. */
+  const readWithToken = async (): Promise<boolean> => {
+    report('calendar');
+    const found = readCalendar(await graphql(calendarQuery(name, year)));
+    if (!found) {
+      out.notices.push('This token may not read the contribution calendar, so the calendar is rebuilt from commits, pull requests and issues, and there are no reviews. See how to make a token.');
+      return false;
+    }
+    out.calendar = found.calendar;
+    const own = found.viewer.toLowerCase() === name.toLowerCase();
+    if (!own) out.notices.push(`The token belongs to ${found.viewer}, not ${name}: GitHub shows it no more of ${name}’s private work than it shows anyone, apart from repositories you both can see.`);
+    else if (found.calendar.restricted > 0) {
+      out.notices.push(`${found.calendar.restricted} contributions are in repositories this token cannot see into: the calendar counts them, the repository and habit slides do not. Give the token access to more repositories to include them.`);
+    }
+    const repos = new Map<string, Repo>();
+    let after: string | null = null;
+    for (let page = 1; page <= REPO_PAGES; page++) {
+      const data: GraphqlReply['data'] | null = await graphql(repositoriesQuery(name, after));
+      const list = data?.user?.repositories;
+      if (!list) return false;
+      for (const node of list.nodes) repos.set(node.nameWithOwner, readRepo(node, name));
+      report('repos');
+      if (!list.pageInfo.hasNextPage) break;
+      after = list.pageInfo.endCursor;
+    }
+    for (const repo of found.contributed) repos.set(repo.nameWithOwner, readRepo(repo, name));
+    out.repos = [...repos.values()];
+    return true;
+  };
+
   try {
+    const listed = token ? await readWithToken() : false;
     // ---- the totals first: cheap, and enough to show something if the rest is cut short ----
     report('totals');
     const first = await commitSearch(`${year}-01-01`, `${year}-12-31`, 1);
@@ -264,7 +323,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     out.previous.commitHits = (await commitSearch(`${year - 1}-01-01`, `${year - 1}-12-31`, 1, 1)).total_count;
     await countIssues(out.previous, year - 1);
 
-    for (let page = 1; page <= REPO_PAGES; page++) {
+    for (let page = 1; !listed && page <= REPO_PAGES; page++) {
       const list = await json<ApiRepo[]>(`/users/${name}/repos?type=owner&sort=pushed&per_page=${PER_PAGE}&page=${page}`);
       out.repos.push(...list.map((r) => toRepo(r, name)));
       report('repos');
@@ -309,5 +368,5 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
 }
 
 function toRepo(r: ApiRepo, login: string): Repo {
-  return { fullName: r.full_name, language: r.language, stars: r.stargazers_count, createdAt: r.created_at, fork: r.fork, own: r.owner.login.toLowerCase() === login.toLowerCase() };
+  return { ...(r.private ? { private: true } : {}), fullName: r.full_name, language: r.language, stars: r.stargazers_count, createdAt: r.created_at, fork: r.fork, own: r.owner.login.toLowerCase() === login.toLowerCase() };
 }

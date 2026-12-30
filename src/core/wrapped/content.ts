@@ -68,7 +68,7 @@ const MAKE: Record<SlideId, (w: Wrapped) => Body> = {
       number: n,
       unit: plural(n, whole ? t.contributions : t.commits) + (m.soFar ? ` ${COPY.soFar}` : ''),
       stats: whole ? parts.filter((p): p is [number, readonly string[]] => !!p[0]).map(([value, forms]) => ({ value, label: plural(value, forms) })) : [],
-      footnote: partial(m) ?? COPY.publicOnly,
+      footnote: partial(m) ?? (m.exact ? COPY.exact : m.token ? COPY.visible : COPY.publicOnly),
     };
   },
   heatmap: ({ metrics: m }) => {
@@ -154,7 +154,7 @@ const MAKE: Record<SlideId, (w: Wrapped) => Body> = {
       word: all[0].name,
       rows: all.slice(0, 5).map((l) => ({ label: l.name, value: l.share, detail: percent(l.share) ? `${percent(l.share)}%` : '<1%' })),
       lines: all.length > 5 ? [fill(COPY.languages.more, { n: all.length - 5 })] : [],
-      footnote: COPY.languages.note,
+      footnote: m.languagesBySize ? COPY.languages.sized : COPY.languages.note,
     };
   },
   pulls: ({ metrics: m }) => {
@@ -197,7 +197,7 @@ const MAKE: Record<SlideId, (w: Wrapped) => Body> = {
       word: same ? '=' : undefined,
       unit: fill(same ? t.same : p.change > 0 ? t.up : t.down, p) + (m.soFar ? ` ${COPY.soFar}` : ''),
       rows: [{ label: String(p.year), value: p.total, detail: count(p.total) }, { label: String(m.year), value: p.now, detail: count(p.now) }],
-      footnote: t.note,
+      footnote: m.exact ? t.exact : m.token ? t.token : t.note,
     };
   },
   persona: ({ persona }) => ({ kicker: COPY.persona.kicker, word: persona.name, lines: [persona.line, persona.evidence.charAt(0).toUpperCase() + persona.evidence.slice(1)] }),

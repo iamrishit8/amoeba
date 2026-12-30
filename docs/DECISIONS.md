@@ -679,3 +679,14 @@ D18–D24 record choices that were already in the code but never written down.
 - **Why:** The fewer places hold it, the fewer can leak it; a password manager is not offered an emptied field.
 - **Alternatives rejected:** Saving it for next time (a secret at rest); leaving it in the field (the DOM and password
   managers keep it); following redirects and trusting the browser to drop the header.
+
+## D61: Token mode asks GitHub for its calendar and repositories (GraphQL), and keeps the REST commit reading
+- **Date / phase:** 2026-12-31 · M13 (phase 7) · **Status:** Accepted (real-token check in 8.3)
+- **Decision:** With a token, two GraphQL questions (`core/wrapped/graphql.ts`): the year's and last year's
+  `contributionsCollection`, and the person's repositories with `isPrivate` and language sizes. The calendar replaces the
+  rebuilt one and drives total, active days, streak, gap, biggest day and last year. Commits, messages, hours and pull
+  request counts are still read as without a token. If GitHub refuses GraphQL, the story is rebuilt the old way with a
+  notice. Languages split each commit by its repository's bytes per language.
+- **Why:** One code path reads commits in both modes; GraphQL adds only what REST cannot say.
+- **Alternatives rejected:** Reading everything through GraphQL (no commit messages or times across repositories
+  without one query per repository); failing when GraphQL is refused (the public story still works).

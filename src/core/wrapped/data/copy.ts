@@ -9,6 +9,8 @@ export const COPY = {
   soFar: 'so far',
   partial: 'Based on part of your commits',
   publicOnly: 'Public activity only',
+  exact: 'As GitHub’s own calendar counts it',
+  visible: 'What your token can see',
 
   opening: { kicker: 'Your year in code', soFar: 'Your year in code, so far', hello: 'Press play' },
   total: { kicker: 'You showed up', contributions: ['contribution', 'contributions'], commits: ['commit', 'commits'], pulls: ['pull request', 'pull requests'], issues: ['issue', 'issues'] },
@@ -36,11 +38,11 @@ export const COPY = {
     written: ['message written', 'messages written'],
   },
   repos: { one: 'Your top repository', many: 'Your top {n} repositories', share: '{p}% of your commits went into {name}', commits: ['commit', 'commits'] },
-  languages: { kicker: 'Your genres this year', more: 'plus {n} more', note: 'By each repository’s main language' },
+  languages: { kicker: 'Your genres this year', more: 'plus {n} more', note: 'By each repository’s main language', sized: 'By the size of the code you committed to' },
   pulls: { kicker: 'Teamwork', opened: ['pull request opened', 'pull requests opened'], merged: ['merged', 'merged'], issues: ['issue opened', 'issues opened'], reviews: ['review', 'reviews'] },
   opensource: { kicker: 'You gave to other people’s code', unit: ['repository that isn’t yours', 'repositories that aren’t yours'], commits: ['commit sent their way', 'commits sent their way'] },
   newrepos: { kicker: 'You planted something new', unit: ['new repository', 'new repositories'], star: 'Most starred', stars: ['star today', 'stars today'] },
-  compare: { kicker: 'Next to {year}', up: 'more than {year}', down: 'quieter than {year}', same: 'the same pace as {year}', note: 'Public commits, pull requests and issues, as GitHub counts them' },
+  compare: { kicker: 'Next to {year}', up: 'more than {year}', down: 'quieter than {year}', same: 'the same pace as {year}', note: 'Public commits, pull requests and issues, as GitHub counts them', exact: 'From GitHub’s own contribution calendar', token: 'Commits, pull requests and issues, as GitHub counts them' },
   persona: { kicker: 'This year you were' },
   summary: {
     kicker: '{year}, wrapped',

@@ -21,11 +21,12 @@ export function summarise(m: Metrics): Row[] {
   const have = m.activeDays.value !== null;
   const list = (items: string[]) => (items.length ? items.join(', ') : have ? 'none' : null);
   return [
-    row('contributions', 'Contributions (commits + pull requests + issues)', m.contributions, num(m.contributions.value)),
+    row('contributions', m.exact ? 'Contributions (GitHub’s calendar)' : 'Contributions (commits + pull requests + issues)', m.contributions, num(m.contributions.value)),
     row('commits', 'Commits', m.commits, num(m.commits.value)),
     row('prs-opened', 'Pull requests opened', m.prsOpened, num(m.prsOpened.value)),
     row('prs-merged', 'Pull requests merged', m.prsMerged, num(m.prsMerged.value)),
     row('issues', 'Issues opened', m.issues, num(m.issues.value)),
+    ...(m.token ? [row('reviews', 'Pull request reviews', m.reviews, num(m.reviews.value))] : []),
     row('active-days', 'Days with activity', m.activeDays, num(m.activeDays.value)),
     row('streak', 'Longest streak of days', m.streak, have ? num(m.streak.value?.length ?? 0) : null),
     row('busiest-month', 'Busiest month', m.busiestMonth, m.busiestMonth.value ? MONTHS[m.busiestMonth.value.month - 1] : have ? 'none' : null),

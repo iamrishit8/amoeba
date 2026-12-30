@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { expandCommits, loadTruth, loadUser, mockGitHub } from '../wrapped-mock';
 
-const USERS = ['busy', 'quiet', 'nightowl', 'onerepo', 'empty', 'huge'];
+const USERS = ['busy', 'quiet', 'nightowl', 'onerepo', 'empty', 'huge', 'private'];
 
 describe('Wrapped fixtures', () => {
   it.each(USERS)('%s: unique commits in the year match the planted total', (name) => {

@@ -1,0 +1,23 @@
+{
+  "profile": {"login": "fixture-noor", "name": "Noor Hale", "type": "User", "created_at": "2020-05-02T10:00:00Z", "followers": 12, "avatar_url": "https://avatars.githubusercontent.com/u/900009999?v=4"},
+  "repos": [
+    {"full_name": "fixture-noor/kite", "language": "TypeScript", "languages": {"TypeScript": 7500, "CSS": 2500}, "stargazers_count": 9, "created_at": "2025-01-10T09:00:00Z", "fork": false},
+    {"full_name": "fixture-noor/quetzal-payroll", "private": true, "language": "Python", "languages": {"Python": 1000}, "stargazers_count": 30, "created_at": "2025-02-10T09:00:00Z", "fork": false},
+    {"full_name": "obsidian-works/nightfall", "private": true, "language": "Go", "languages": {"Go": 1000}, "stargazers_count": 2, "created_at": "2023-03-01T09:00:00Z", "fork": false},
+    {"full_name": "openkit/parser", "language": "Rust", "languages": {"Rust": 1000}, "stargazers_count": 500, "created_at": "2021-03-01T09:00:00Z", "fork": false}
+  ],
+  "commits": [
+    {"repo": "fixture-noor/quetzal-payroll", "date": "2025-03-03", "days": 30, "perDay": 3, "time": "14:00", "offset": "+01:00", "message": "zanzibar salary tables {n}"},
+    {"repo": "fixture-noor/quetzal-payroll", "date": "2025-06-10", "days": 1, "perDay": 1, "time": "04:40", "offset": "+01:00", "message": "wombat"},
+    {"repo": "obsidian-works/nightfall", "date": "2025-05-05", "days": 20, "perDay": 2, "time": "15:00", "offset": "+01:00", "message": "fix marmalade embargo {n}"},
+    {"repo": "fixture-noor/kite", "date": "2025-04-07", "days": 20, "perDay": 1, "time": "10:00", "offset": "+01:00", "message": "polish the kite sail {n}"},
+    {"repo": "openkit/parser", "date": "2025-07-07", "days": 5, "perDay": 1, "time": "11:00", "offset": "+01:00", "message": "handle nested arrays {n}"},
+    {"repo": "fixture-noor/kite", "date": "2024-04-07", "days": 10, "perDay": 1, "time": "10:00", "offset": "+01:00", "message": "first kite {n}"}
+  ],
+  "pulls": [{"repo": "openkit/parser", "created": "2025-07-08", "merged": "2025-07-09", "count": 3}],
+  "issues": [{"created": "2025-04-01", "count": 2}],
+  "token": {
+    "reviews": [{"date": "2025-08-01", "count": 4}, {"date": "2025-08-02", "count": 2}],
+    "hidden": [{"date": "2025-11-03", "count": 5}]
+  }
+}

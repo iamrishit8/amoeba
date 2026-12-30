@@ -16,6 +16,10 @@ export interface Repo {
   fork: boolean;
   /** Owned by the person the story is about. */
   own: boolean;
+  /** Token mode: not visible to everyone, so its name is hidden unless asked for. */
+  private?: boolean;
+  /** Token mode: bytes per language. */
+  languages?: { name: string; size: number }[];
 }
 
 export interface Commit {
@@ -26,6 +30,8 @@ export interface Commit {
   message: string;
   repo: string;
   merge: boolean;
+  /** Token mode: every copy of it is in a private repository. */
+  private?: boolean;
 }
 
 /** What GitHub's search reports for one year. `null` = it would not say. */
@@ -35,6 +41,16 @@ export interface Counts {
   prsOpened: number | null;
   prsMerged: number | null;
   issues: number | null;
+}
+
+/** What only a token can ask for: GitHub's own contribution calendar (GraphQL). */
+export interface Calendar {
+  days: { date: string; count: number }[];
+  total: number;
+  previousTotal: number;
+  reviews: number;
+  /** Counted in the calendar, but in repositories the token cannot see into. */
+  restricted: number;
 }
 
 /** Everything fetched for one person and one year. */
@@ -56,9 +72,12 @@ export interface WrappedData {
   notices: string[];
   /** Why fetching ended early; `null` when it finished. */
   stopped: { kind: ProblemKind; message: string } | null;
+  /** A token was used. */
+  token?: boolean;
+  calendar?: Calendar | null;
 }
 
-export type Step = 'profile' | 'totals' | 'repos' | 'commits' | 'languages';
+export type Step = 'profile' | 'calendar' | 'totals' | 'repos' | 'commits' | 'languages';
 
 export interface Progress {
   step: Step;
@@ -84,6 +103,7 @@ export type ProblemKind =
   | 'unknown-user'
   | 'not-a-person'
   | 'rate-limit'
+  | 'bad-token'
   | 'offline'
   | 'blocked'
   | 'github'

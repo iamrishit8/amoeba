@@ -1,0 +1,15 @@
+{
+  "login": "fixture-noor",
+  "year": 2025,
+  "commits": 156,
+  "publicCommits": 25,
+  "prsOpened": 3,
+  "issues": 2,
+  "reviews": 6,
+  "hidden": 5,
+  "calendarTotal": 172,
+  "publicCalendarTotal": 36,
+  "previousTotal": 10,
+  "privateText": ["quetzal", "nightfall", "obsidian", "zanzibar", "wombat", "marmalade", "embargo", "salary"],
+  "publicRepo": "kite"
+}

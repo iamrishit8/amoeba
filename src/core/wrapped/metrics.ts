@@ -8,7 +8,7 @@ import type { Commit, Repo, WrappedData } from './types';
 /** Stored stories of an older shape are not reopened. */
 export const METRICS_VERSION = 1;
 
-export type Source = 'profile' | 'commit search' | 'issue search' | 'repository list' | 'commit and issue search';
+export type Source = 'profile' | 'commit search' | 'issue search' | 'repository list' | 'commit and issue search' | 'contribution calendar';
 
 /** `value` null = not fetched or too little to say: left out, never shown as zero. */
 export interface Fact<T> {
@@ -43,6 +43,12 @@ export interface Metrics {
   /** No commit, pull request or issue at all, and nothing left unfetched that could change that. */
   quiet: boolean;
   sampled: boolean;
+  /** A token was used, so private work it can see is in here. */
+  token?: boolean;
+  /** The calendar and totals are GitHub’s own (token mode), not rebuilt. */
+  exact?: boolean;
+  /** Languages are weighed by the size of each repository’s code. */
+  languagesBySize?: boolean;
   /** Why fetching ended early. */
   stopped: string | null;
   notices: string[];
@@ -82,7 +88,7 @@ export interface Metrics {
   prsOpened: Fact<number | null>;
   prsMerged: Fact<number | null>;
   issues: Fact<number | null>;
-  /** Token mode only (phase 7). */
+  /** Token mode only. */
   reviews: Fact<number | null>;
   openSource: Fact<{ count: number; commits: number; repos: string[] } | null>;
   newRepos: Fact<{ count: number; mostStarred: { name: string; stars: number } | null } | null>;
@@ -139,13 +145,21 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
 
   const { commitHits, prsOpened, prsMerged, issues } = d.counts;
   const commitCount = partial ? commitHits : d.commits.length;
-  const commits = fact(commitCount, partial && copies ? 'heuristic' : 'resolved', 'commit search', partial && copies ? 'GitHub’s count, which includes copies' : 'public repositories, default branches');
-  const totalCount = commitCount === null || prsOpened === null || issues === null ? null : commitCount + prsOpened + issues;
-  const contributions = fact(totalCount, 'heuristic', 'commit and issue search', 'public activity only, so it is lower than or unlike the profile page');
+  const reach = d.token ? 'repositories the token can see' : 'public repositories';
+  const commits = fact(commitCount, partial && copies ? 'heuristic' : 'resolved', 'commit search', partial && copies ? 'GitHub’s count, which includes copies' : `${reach}, default branches`);
+  const exact = d.calendar ?? null;
+  const totalCount = exact ? exact.total : commitCount === null || prsOpened === null || issues === null ? null : commitCount + prsOpened + issues;
+  const calendarNote = 'GitHub’s own contribution calendar';
+  const contributions = exact
+    ? fact<number | null>(totalCount, 'resolved', 'contribution calendar', calendarNote)
+    : fact(totalCount, 'heuristic', 'commit and issue search', d.token ? 'rebuilt, so it can differ from the profile page' : 'public activity only, so it is lower than or unlike the profile page');
 
   // ---- the calendar: rebuilt from commit dates and the days pull requests and issues were opened ----
   const inYear = (day: string) => day.startsWith(`${year}-`);
-  const activity = [...d.commits.map(localDay), ...d.opened].filter(inYear);
+  // with GitHub's calendar, each day is repeated as often as it counted
+  const activity = exact
+    ? exact.days.flatMap((x) => (inYear(x.date) ? new Array<string>(x.count).fill(x.date) : []))
+    : [...d.commits.map(localDay), ...d.opened].filter(inYear);
   const jan1 = Date.UTC(year, 0, 1);
   const lastActive = activity.reduce((m, day) => Math.max(m, dayTime(day)), jan1);
   const end = soFar ? Math.min(Date.UTC(year, 11, 31), Math.max(dayTime(isoDay(now)), lastActive)) : Date.UTC(year, 11, 31);
@@ -153,20 +167,23 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
   // noon keeps every date on its own day; 54 columns hold any year
   const cal = commitCalendar(activity.map((day) => dayTime(day) + DAY_MS / 2), { maxWeeks: 54 });
   for (const day of cal.days) if (day.count > 0) counts[Math.round((dayTime(day.date) - jan1) / DAY_MS)] = day.count;
-  const calendar = fact({ start: isoDay(jan1), counts }, 'heuristic', 'commit and issue search', basis ?? 'rebuilt from commits, pull requests and issues');
+  // where the days come from, and how sure that is
+  const days: [Confidence, Source, string | undefined] = exact ? ['resolved', 'contribution calendar', calendarNote] : ['heuristic', 'commit and issue search', basis];
+  const calendar = fact({ start: isoDay(jan1), counts }, days[0], days[1], exact ? calendarNote : (basis ?? 'rebuilt from commits, pull requests and issues'));
   const weeks = new Array<number>(52).fill(0);
   counts.forEach((n, i) => (weeks[Math.min(51, Math.floor(i / 7))] += n));
 
   const known = d.commits.length > 0 || (!partial && commitHits !== null);
-  const activeDays = fact(known ? cal.activeDays : null, 'heuristic', 'commit and issue search', basis);
+  const counted = exact !== null || known;
+  const activeDays = fact(counted ? cal.activeDays : null, ...days);
   const commitDays = new Set(d.commits.map(localDay).filter(inYear)).size;
-  const streak = fact(longestRun(jan1, counts, (n) => n > 0), 'heuristic', 'commit and issue search', basis);
+  const streak = fact(longestRun(jan1, counts, (n) => n > 0), ...days);
   const first = counts.findIndex((n) => n > 0);
   let last = counts.length - 1;
   while (last > first && counts[last] === 0) last--;
-  const gap = fact(first < 0 ? null : longestRun(jan1, counts, (n) => n === 0, first, last), 'heuristic', 'commit and issue search', basis);
+  const gap = fact(first < 0 ? null : longestRun(jan1, counts, (n) => n === 0, first, last), ...days);
   const busiestIndex = cal.max > 0 ? counts.indexOf(cal.max) : -1;
-  const busiestDay = fact(busiestIndex < 0 ? null : { date: isoDay(jan1 + busiestIndex * DAY_MS), count: cal.max }, 'heuristic', 'commit and issue search', basis);
+  const busiestDay = fact(busiestIndex < 0 ? null : { date: isoDay(jan1 + busiestIndex * DAY_MS), count: cal.max }, ...days);
 
   const exactMonths = d.sampled && d.monthlyHits !== null;
   const months = exactMonths ? [...d.monthlyHits!] : new Array<number>(12).fill(0);
@@ -235,9 +252,25 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
     'commit search',
     basis,
   );
-  const perLanguage = tally(d.commits.map((c) => info.get(c.repo)?.language ?? '').filter(Boolean));
-  const withLanguage = perLanguage.reduce((s, [, n]) => s + n, 0);
-  const languages = fact(perLanguage.map(([name, n]) => ({ name, commits: n, share: n / withLanguage })), 'heuristic', 'repository list', 'the main language of each repository');
+  // each commit counts for its repository's main language, or, where the sizes are known, is split by them
+  const bySize = d.commits.some((c) => info.get(c.repo)?.languages?.length);
+  const perLanguage = new Map<string, number>();
+  for (const c of d.commits) {
+    const repo = info.get(c.repo);
+    const sizes = repo?.languages?.filter((l) => l.size > 0) ?? [];
+    const bytes = sizes.reduce((s, l) => s + l.size, 0);
+    const parts: [string, number][] = bytes ? sizes.map((l) => [l.name, l.size / bytes]) : repo?.language ? [[repo.language, 1]] : [];
+    for (const [name, part] of parts) perLanguage.set(name, (perLanguage.get(name) ?? 0) + part);
+  }
+  const withLanguage = [...perLanguage.values()].reduce((s, n) => s + n, 0);
+  const languages = fact(
+    [...perLanguage]
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+      .map(([name, n]) => ({ name, commits: Math.round(n), share: n / withLanguage })),
+    'heuristic',
+    'repository list',
+    bySize ? 'the size of each language in each repository, weighted by commits' : 'the main language of each repository',
+  );
   const others = perRepo.filter(([full]) => !isOwn(full));
   const openSource = fact(known ? { count: others.length, commits: others.reduce((s, [, n]) => s + n, 0), repos: others.slice(0, 5).map(([full]) => full) } : null, detail, 'commit search', basis);
   const created = d.repos.filter((r) => r.own && !r.fork && r.createdAt?.startsWith(String(year)));
@@ -250,13 +283,13 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
   );
 
   // last year only exists as GitHub's counts, so this year is compared as counted the same way
-  const before = rawTotal(d.previous);
-  const after = rawTotal(d.counts);
+  const before = exact ? exact.previousTotal : rawTotal(d.previous);
+  const after = exact ? exact.total : rawTotal(d.counts);
   const previous = fact(
     before === null || after === null || before === 0 ? null : { year: year - 1, total: before, now: after, change: (after - before) / before },
-    'heuristic',
-    'commit and issue search',
-    soFar ? 'this year is not over yet' : copies ? 'GitHub’s counts, which include copies' : 'public activity only',
+    exact ? 'resolved' : 'heuristic',
+    exact ? 'contribution calendar' : 'commit and issue search',
+    soFar ? 'this year is not over yet' : exact ? calendarNote : copies ? 'GitHub’s counts, which include copies' : d.token ? undefined : 'public activity only',
   );
 
   return {
@@ -266,7 +299,10 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
     avatarUrl: d.profile.avatarUrl,
     year,
     soFar,
-    quiet: !d.stopped && d.commits.length === 0 && !commitHits && !prsOpened && !prsMerged && !issues,
+    quiet: exact ? exact.total === 0 && d.commits.length === 0 && !prsOpened && !issues : !d.stopped && d.commits.length === 0 && !commitHits && !prsOpened && !prsMerged && !issues,
+    ...(d.token ? { token: true } : {}),
+    ...(exact ? { exact: true } : {}),
+    ...(bySize ? { languagesBySize: true } : {}),
     sampled: d.sampled,
     stopped: d.stopped?.message ?? null,
     notices: [...d.notices],
@@ -292,7 +328,7 @@ export function computeMetrics(d: WrappedData, now: number = Date.now()): Metric
     prsOpened: fact(prsOpened, 'resolved', 'issue search'),
     prsMerged: fact(prsMerged, 'resolved', 'issue search'),
     issues: fact(issues, 'resolved', 'issue search'),
-    reviews: fact<number | null>(null, 'unresolved', 'issue search', 'needs a token'),
+    reviews: exact ? fact<number | null>(exact.reviews, 'resolved', 'contribution calendar', 'pull request reviews') : fact<number | null>(null, 'unresolved', 'issue search', 'needs a token'),
     openSource,
     newRepos,
     previous,

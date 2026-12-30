@@ -25,6 +25,12 @@ describe('githubFetch with a token', () => {
     expect(init).toMatchObject({ redirect: 'error', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
   });
 
+  it('posts a GraphQL question', async () => {
+    const spy = stub();
+    await githubFetch('https://api.github.com/graphql', { token: TOKEN, body: '{}' });
+    expect(spy.mock.calls[0][1]).toMatchObject({ method: 'POST', body: '{}', redirect: 'error', headers: { 'Content-Type': 'application/json' } });
+  });
+
   it('never sends it to the picture host', async () => {
     const spy = stub();
     await githubFetch('https://avatars.githubusercontent.com/u/1', { token: TOKEN });

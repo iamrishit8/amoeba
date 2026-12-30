@@ -29,6 +29,7 @@ interface Problem {
 
 function progressText(p: Progress, login: string): string {
   if (p.step === 'profile') return `Looking up ${login}…`;
+  if (p.step === 'calendar') return 'Reading GitHub’s contribution calendar…';
   if (p.step === 'totals') return 'Counting commits, pull requests and issues…';
   if (p.step === 'repos') return 'Reading the list of repositories…';
   if (p.step === 'languages') return 'Looking up languages…';
@@ -123,7 +124,9 @@ function Results({ metrics, picture, example }: { metrics: Metrics; picture: boo
       )}
       {metrics.quiet ? (
         <p className="p-5 muted" data-testid="wrapped-no-activity">
-          GitHub shows no public commits, pull requests or issues by {metrics.login} in {metrics.year}. Try another year. Work in private repositories is not visible this way.
+          {metrics.token
+            ? `GitHub shows no activity by ${metrics.login} in ${metrics.year} that this token can see. Try another year, or give the token access to more repositories.`
+            : `GitHub shows no public commits, pull requests or issues by ${metrics.login} in ${metrics.year}. Try another year. Work in private repositories is not visible this way.`}
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -302,7 +305,7 @@ export default function WrappedPage() {
         </form>
         <p className="mt-4 text-[12.5px] muted" data-testid="wrapped-requests">
           This page is the one part of amoeba that goes online. Generate asks <span className="mono">api.github.com</span>, straight from this browser, for the profile,
-          repositories and commits of that user, and pull request and issue counts, for {year} and {year - 1}. The profile picture comes from <span className="mono">avatars.githubusercontent.com</span>.
+          repositories and commits of that user, and pull request and issue counts, for {year} and {year - 1}. With a token it also asks for the contribution calendar, reviews and repository languages. The profile picture comes from <span className="mono">avatars.githubusercontent.com</span>.
           Without a token only public activity is asked for. GitHub sees the username, your IP address and, with a token, whose token it is. Nothing from projects you have analysed is sent. The computed numbers, with the few words
           and messages among them, are saved in this browser so a story can be reopened and deleted here; the list of commits is not kept.
         </p>
