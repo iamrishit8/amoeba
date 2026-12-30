@@ -18,6 +18,9 @@ export const TONES: Record<SlideId, ToneId> = {
   repos: 'base', languages: 'accent', pulls: 'accent2', opensource: 'base', newrepos: 'accent', compare: 'base', persona: 'accent2', summary: 'base',
 };
 
+/** How much of the background is painted back over the scenery, so that text keeps its contrast (tested by looking). */
+export const VEIL: Record<ToneId, number> = { base: 0.22, accent: 0.55, accent2: 0.55 };
+
 export const TIMING = {
   /** Seconds a new slide takes to open over the one before. */
   wipe: 0.45,

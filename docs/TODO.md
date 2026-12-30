@@ -166,7 +166,7 @@ the busiest-week slide gets the drop.
 - [x] 3.2 Slides 1–8
 - [x] 3.3 Slides 9–16
 - [x] 3.4 The other five worlds
-- [ ] 3.5 The other nine palettes, contrast-checked
+- [x] 3.5 The other nine palettes, contrast-checked
 - [ ] 3.6 `Player.tsx`: timeline, progress bar, tap / keyboard / hold, resize, full screen, desktop framing
 - [ ] 3.7 Accessibility: slide text mirrored in the DOM, "view as list", still slides under reduced motion, no flashing above
       3 per second

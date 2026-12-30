@@ -4,7 +4,7 @@
 import type { Wrapped } from '../build';
 import { slideContent } from '../content';
 import { COPY } from '../data/copy';
-import { STAGE, TIMING, TONES } from '../data/look';
+import { STAGE, TIMING, TONES, VEIL } from '../data/look';
 import { creatureLook, drawCreature } from './creature';
 import { box, clamp, easeOut, rise, toneOf, type Scene } from './scene';
 import { SLIDE_DRAWINGS } from './slides';
@@ -40,9 +40,9 @@ function footer(s: Scene): void {
     const bob = Math.sin(s.t * 1.7) * 8;
     drawCreature(ctx, w.identity.creature, 936, 1770 + bob, 74, s.t, creatureLook(tone));
   }
-  box(ctx, 84, 1797, 26, 26, 8, tone.pop);
-  line(ctx, COPY.brand, 128, 1821, 420, { size: 30, color: tone.ink });
-  line(ctx, `@${w.metrics.login} · ${w.metrics.year}`, 84, 1866, 660, { size: 26, weight: 500, family: 'mono', color: tone.soft });
+  box(ctx, 84, 1778, 32, 32, 10, tone.pop);
+  line(ctx, COPY.brand, 134, 1807, 600, { size: 40, color: tone.ink });
+  line(ctx, `@${w.metrics.login} · ${w.metrics.year}`, 84, 1864, 720, { size: 36, weight: 500, family: 'mono', color: tone.soft });
 }
 
 /** One slide, whole: background, scenery, content and footer. */
@@ -56,12 +56,17 @@ function paint(ctx: Ctx, w: Wrapped, index: number, t: number, options: FrameOpt
   ctx.fillStyle = tone.bg;
   ctx.fillRect(0, 0, W, H);
   drawWorld({ ctx, w, t: s.t, tone });
+  // the background painted thinly over the scenery: it stays behind the words, more so where it shares their colour
+  ctx.globalAlpha = VEIL[TONES[slide.id]];
+  ctx.fillStyle = tone.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1;
   ctx.save();
   SLIDE_DRAWINGS[slide.id](s);
   ctx.restore();
   footer(s);
   if (content.footnote) {
-    rise(s, 0.9, () => line(ctx, content.footnote!, 84, 1700, 720, { size: 28, min: 24, weight: 500, color: tone.soft }), 20);
+    rise(s, 0.9, () => line(ctx, content.footnote!, 84, 1704, 720, { size: 34, min: 28, weight: 500, color: tone.soft }), 20);
   }
   ctx.restore();
 }

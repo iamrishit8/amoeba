@@ -332,6 +332,20 @@ earlier milestones; re-reading a stored project's folder without picking it agai
 - English only. The Terms filter matches the term, its aliases and its definition as plain substrings (no stemming).
 - Tests after U4 (2026-11-20): 273 unit (+3 opt-in benches: l1-vs-l2, git-real, scale) and 52 e2e (+1 opt-in perf), all passing.
 
+## GitHub Wrapped, contrast of the story (M13 3.5, 2026-12-30)
+
+Measured with `node scripts/wrapped-sheets.mjs <dir> contrast`: before each piece of text is painted, the pixels under
+it are read back; the figure is the contrast that all but the worst 5% of them reach. All ten palettes × six worlds ×
+sixteen slides (invented user "busy"), two moments each.
+
+| Text | Checked | Under the bar before | After | Lowest |
+|---|---|---|---|---|
+| small (< 66 units), bar 4.5:1 | 16,200 | 314 (lowest 2.82) | 2 | 4.34, a month initial over the City skyline in Arctic |
+| large (≥ 66 units, 24 px on a 390 px phone), bar 3:1 | 7,680 | 7 (lowest 2.10) | 0 | 4.18 |
+
+Changes: the background is painted back over the scenery (`VEIL`: 22% on `bg`, 55% on accent slides, where the scenery
+is the colour of the words), Constellation stars are fainter, and the footer and footnote type grew (26–30 → 34–40 units).
+
 ## GitHub Wrapped, phase 2 (M13, 2026-12-30)
 
 `tests/unit/m13-difference.test.ts`, 200 invented users: no shared creature or melody; at least 95% of pairs differ in 3 or

@@ -116,7 +116,7 @@ function constellation({ ctx, w, t, tone }: WorldScene): void {
     for (const b of stars.slice(i + 1)) {
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (d > set.link) continue;
-      ctx.globalAlpha = set.alpha * (1 - d / set.link) * 1.6;
+      ctx.globalAlpha = set.alpha * (1 - d / set.link) * 1.2;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
@@ -124,7 +124,7 @@ function constellation({ ctx, w, t, tone }: WorldScene): void {
     }
   });
   for (const star of stars) {
-    ctx.globalAlpha = Math.min(1, set.alpha * 2.4) * star.shine;
+    ctx.globalAlpha = set.alpha * 1.3 * star.shine;
     disc(ctx, star.x, star.y, star.r, tone.ink);
   }
 }

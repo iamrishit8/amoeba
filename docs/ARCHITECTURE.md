@@ -163,7 +163,6 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - The top 170 units are left free for the player's progress bar; the story draws none itself.
 - `node scripts/wrapped-sheets.mjs <dir> [slides|edge|worlds|palettes|motion]` writes PNG contact sheets from the
   invented users, to look at frames.
-- For 3.5 onwards: all ten palettes already work (`toneOf` derives a slide's colours from one), so 3.5 is a check.
-  Scenery is translucent and sits behind text, so contrast should be measured over it too, not only on flat `bg`.
-  The footer is small (26–30 units) and worth a look on phones. A frame costs two slide paints during a wipe.
-  `drawFrame` draws no progress bar and handles no input: that is the player's job.
+- Contrast: `toneOf` derives a slide's colours from a palette, and `VEIL` (`data/look.ts`) paints the background back
+  over the scenery. Check a change with `wrapped-sheets.mjs <dir> contrast` (QUALITY.md). A wipe costs two slide paints.
+- `drawFrame` draws no progress bar and handles no input: that is the player's job.

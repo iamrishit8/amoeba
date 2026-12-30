@@ -41,6 +41,20 @@ describe('drawFrame', () => {
     }
   });
 
+  it('sets no type too small to read on a phone', async () => {
+    // 28 stage units are 10 CSS px on a stage 390 px wide
+    for (const name of ['busy', 'nightowl', 'onerepo', 'huge', 'quiet']) {
+      const w = await story(name);
+      for (const id of Object.keys(SLIDES) as SlideId[]) {
+        try {
+          for (const x of frame(only(w, id), 3.7).texts) expect.soft(x.size, `${name} ${id} "${x.text}"`).toBeGreaterThanOrEqual(28);
+        } catch {
+          /* this person has no data for the slide */
+        }
+      }
+    }
+  });
+
   it('has six worlds, each drawn differently and the same way every time', async () => {
     const w = await story('busy');
     const worlds = (Object.keys(WORLDS) as WorldId[]).map((world) => ({ ...w, identity: { ...w.identity, world, palette: PALETTES[0] } }));

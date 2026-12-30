@@ -1,5 +1,6 @@
 // Dev only: draws Wrapped slides from the invented users into PNG contact sheets, to look at them.
 //   node scripts/wrapped-sheets.mjs <out-dir> [sheet…]     sheets: slides, edge, worlds, palettes, motion (default: all)
+// `contrast` (only when named) prints, for every palette × world × slide, the text that is hardest to read.
 // Needs no running server and makes no request to GitHub (tests/wrapped-mock.ts answers).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -17,6 +18,7 @@ for (const name of ['busy', 'nightowl', 'onerepo', 'huge', 'quiet']) metrics[nam
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
+page.on('console', (m) => console.log(m.text()));
 page.on('pageerror', (e) => console.error(e.message));
 await page.goto(server.resolvedUrls.local[0]);
 
@@ -103,6 +105,56 @@ const sheets = await page.evaluate(
     }
     if (want('palettes')) {
       result.palettes = sheet(PALETTES.flatMap((p) => some(dressed(null, p, busy.identity.world)).map((s) => ({ w: s.only, t: 3.7 }))), 6, 0.2);
+    }
+    if (wanted.includes('contrast')) {
+      // what is under each piece of text is read back just before the text is painted
+      const lum = (r, g, b) => [r, g, b].map((v) => v / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+      const canvas = document.createElement('canvas');
+      canvas.width = 540;
+      canvas.height = 960;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const paint = ctx.fillText.bind(ctx);
+      let found = [];
+      ctx.fillText = (text, x, y) => {
+        const size = Number(/([\d.]+)px/.exec(ctx.font)[1]);
+        const m = ctx.getTransform();
+        const width = ctx.measureText(text).width;
+        const left = ctx.textAlign === 'center' ? x - width / 2 : ctx.textAlign === 'right' ? x - width : x;
+        const a = m.transformPoint({ x: left, y: y - size * 0.7 });
+        const b = m.transformPoint({ x: left + width, y: y + size * 0.05 });
+        if (ctx.globalAlpha > 0.95 && b.x - a.x >= 1 && b.y - a.y >= 1) {
+          const data = ctx.getImageData(a.x, a.y, Math.ceil(b.x - a.x), Math.ceil(b.y - a.y)).data;
+          const hex = ctx.fillStyle;
+          const ink = lum(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+          const ratios = [];
+          for (let i = 0; i < data.length; i += 4) {
+            const under = lum(data[i], data[i + 1], data[i + 2]);
+            ratios.push((Math.max(ink, under) + 0.05) / (Math.min(ink, under) + 0.05));
+          }
+          ratios.sort((p, q) => p - q);
+          // all but the worst 5% of the pixels behind the word; large type is 24 CSS px on a 390 px wide phone
+          found.push({ text, large: size >= 66, ratio: ratios[Math.floor(ratios.length * 0.05)] });
+        }
+        paint(text, x, y);
+      };
+      const lowest = { small: [], large: [] };
+      for (const palette of PALETTES) {
+        for (const world of Object.keys(WORLDS)) {
+          for (const { id, only } of all(dressed(null, palette, world))) {
+            for (const t of [2.9, 3.7]) {
+              found = [];
+              ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+              drawFrame(ctx, only, t);
+              for (const f of found) lowest[f.large ? 'large' : 'small'].push({ ...f, where: `${palette.id} ${world} ${id}` });
+            }
+          }
+        }
+      }
+      for (const [kind, floor] of [['small', 4.5], ['large', 3]]) {
+        const list = lowest[kind].sort((p, q) => p.ratio - q.ratio);
+        console.log(`${kind}: ${list.length} checked, ${list.filter((f) => f.ratio < floor).length} under ${floor}`);
+        for (const f of list.slice(0, 12)) console.log(`  ${f.ratio.toFixed(2)} ${f.where} "${f.text}"`);
+      }
     }
     if (want('motion')) {
       const cells = [];
