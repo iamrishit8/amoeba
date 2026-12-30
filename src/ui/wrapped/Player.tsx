@@ -110,8 +110,23 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     const stats = { frames: 0, total: 0, worst: 0 };
     let drawn = '';
     let frame = 0;
-    if (!still) clock.current.play();
-    setPlaying(clock.current.playing());
+    // the first painting of anything is slow (glyphs, shaders): paint every slide once before the clock starts
+    const paintAll = () => {
+      const c = canvas.current!;
+      const box = stage.current!.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      c.width = Math.round(box.width * dpr);
+      c.height = Math.round(box.height * dpr);
+      ctx.setTransform(c.width / STAGE.width, 0, 0, c.height / STAGE.height, 0, 0);
+      for (let i = slides.length - 1; i >= 0; i--) drawFrame(ctx, w, settledTime(w, i), { avatar: avatar.current ?? undefined, still });
+    };
+    const start = () => {
+      frame = requestAnimationFrame(() => {
+        if (!still) clock.current.play();
+        setPlaying(clock.current.playing());
+        tick();
+      });
+    };
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const t = clock.current.time();
@@ -150,7 +165,8 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       c.dataset.mean = (stats.total / stats.frames).toFixed(2);
       c.dataset.worst = stats.worst.toFixed(2);
     };
-    tick();
+    paintAll();
+    start();
     // a hidden tab draws nothing, so its clock must not run on either
     const hidden = () => document.hidden && pause();
     document.addEventListener('visibilitychange', hidden);

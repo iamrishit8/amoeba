@@ -12,6 +12,7 @@ async function open(page: Page, user: FixtureUser) {
   await page.getByTestId('wrapped-input').fill(user.profile.login);
   await page.getByTestId('wrapped-year').selectOption('2025');
   await page.getByTestId('wrapped-generate').click();
+  // the count appears once the clock has started
   await expect(page.getByTestId('wrapped-canvas')).toHaveAttribute('data-frames', /\d/);
 }
 
@@ -116,4 +117,25 @@ test('reduced motion: finished slides that stay until moved on by hand', async (
   await page.getByTestId('wrapped-replay').click();
   await expect(p).toHaveAttribute('data-index', '0');
   await expect(p).toHaveAttribute('data-playing', 'false');
+});
+
+test('a whole story plays to the end by itself, with a very long name in another script', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const user = loadUser('quiet');
+  const name = `${'山田太郎ソフトウェア開発者'.repeat(6)} محمد 👩‍👩‍👧‍👦`;
+  user.profile.name = name;
+  await open(page, user);
+  await expect(page.getByTestId('wrapped-mirror')).toContainText(name);
+  await expect(player(page)).toHaveAttribute('data-ended', 'true', { timeout: 60_000 });
+  await expect(player(page)).toHaveAttribute('data-playing', 'false');
+  await expect(player(page)).toHaveAttribute('data-slide', 'summary');
+  await expect(page.getByTestId('wrapped-end')).toBeVisible();
+
+  // the time inside drawFrame; a generous bound, the real figures are in docs/QUALITY.md
+  const canvas = page.getByTestId('wrapped-canvas');
+  expect(Number(await canvas.getAttribute('data-frames'))).toBeGreaterThan(300);
+  expect(Number(await canvas.getAttribute('data-mean'))).toBeLessThan(12);
+  expect(errors).toEqual([]);
 });

@@ -170,7 +170,7 @@ the busiest-week slide gets the drop.
 - [x] 3.6 `Player.tsx`: timeline, progress bar, tap / keyboard / hold, resize, full screen, desktop framing
 - [x] 3.7 Accessibility: slide text mirrored in the DOM, "view as list", still slides under reduced motion, no flashing above
       3 per second
-- [ ] 3.8 Frame budget: 60 fps on the dev Mac, worst frame under 33 ms, numbers in QUALITY.md. E2E: play to the end, keyboard,
+- [x] 3.8 Frame budget: 60 fps on the dev Mac, worst frame under 33 ms, numbers in QUALITY.md. E2E: play to the end, keyboard,
       reduced motion, very long and non-Latin names
 - [ ] 3.9 Self-review of screenshots of every slide in every world; problems fixed before moving on
 
@@ -208,7 +208,8 @@ the busiest-week slide gets the drop.
 - [ ] 8.1 Review the look: slides, worlds, palettes, personalities, wording
 - [ ] 8.2 Review the sound: the six genres. One that is not good enough is dropped
 - [ ] 8.3 Create a read-only GitHub token, try it in the app, compare the numbers with the GitHub profile page
-- [ ] 8.4 Try it in real Safari and on a real phone; post one exported video to a real app
+- [ ] 8.4 Try it in real Safari and on a real phone; post one exported video to a real app; watch a whole story on an idle
+  machine for stutter (3.8 measured on a busy one)
 - [ ] 8.5 Deployment: apply the new security policy on the host, if and where amoeba is hosted
 - [ ] 8.6 The M12 review that is still open
 - [ ] 8.7 Final approval of M13 (Definition of Done)

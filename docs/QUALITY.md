@@ -352,6 +352,25 @@ is the colour of the words), Constellation stars are fainter, and the footer and
 frame, brightness changes of 0.1 or more and back (WCAG 2.3.1). Worst second over a quarter of the frame: 1 (limit 3),
 from the circle that opens at a slide change. Tapping through faster than that is the viewer's own doing.
 
+## GitHub Wrapped, frame times (M13 3.8, 2026-12-30)
+
+MacBook (Apple M2), Chromium with Metal, canvas 950 × 1688 (desktop at 2× density). The machine was busy with other
+work (load average 6 to 9), so the worst cases are pessimistic.
+
+Every frame of a story drawn at 60 fps and timed until its pixels exist (dev build; 8 runs: six worlds, three users):
+
+| Median | 99th percentile | 99.9th | Worst, after the first frame | Frames over 33 ms |
+|---|---|---|---|---|
+| 2.3–3.0 ms | 4.9–7.7 ms | 9.5–43 ms | 18–62 ms | 0 in five runs, 1–4 in three, of about 2,600 |
+
+The very first painting cost 180–600 ms (glyphs, shaders), so the player paints every slide once before its clock starts.
+
+Playing in the production build (`requestAnimationFrame` intervals, whole story): median 16.7 ms, 99th percentile
+16.8 ms; 1 to 13 of ~2,500 frames over 20 ms, with stalls up to 400 ms that moved between runs and slides. An idle page
+on the same machine stalled too (3 of 2,498 frames over 20 ms, up to 83 ms). `drawFrame`'s own time: mean 0.4–0.6 ms.
+**Target:** 60 fps met; "worst frame under 33 ms" met in most runs, not all, on this loaded machine. To be repeated on an
+idle one and on a real phone (phase 8).
+
 ## GitHub Wrapped, phase 2 (M13, 2026-12-30)
 
 `tests/unit/m13-difference.test.ts`, 200 invented users: no shared creature or melody; at least 95% of pairs differ in 3 or
