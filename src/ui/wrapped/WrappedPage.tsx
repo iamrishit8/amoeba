@@ -135,7 +135,9 @@ export default function WrappedPage() {
         onProgress: (progress, snapshot) => {
           if (run.current !== mine) return;
           mine.latest = snapshot;
-          setRunning({ login: parsed.login, progress, hasData: progress.step !== 'profile' });
+          // the profile alone is not worth showing: wait for the first count
+          const hasData = progress.step !== 'profile' && snapshot()?.counts.commitHits != null;
+          setRunning({ login: parsed.login, progress, hasData });
         },
       });
       if (run.current !== mine) return;

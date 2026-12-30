@@ -250,6 +250,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
 
   try {
     // ---- the totals first: cheap, and enough to show something if the rest is cut short ----
+    report('totals');
     const first = await commitSearch(`${year}-01-01`, `${year}-12-31`, 1);
     out.counts.commitHits = first.total_count;
     report('totals');

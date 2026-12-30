@@ -10,7 +10,7 @@ Statuses: `[ ]` open · `[~]` in progress · `[x]` done. Each milestone is done 
 **M12 is built and waiting for owner review** (2026-12-02; dev server at http://localhost:5173): rename (slice 0),
 robustness (1), scale + performance (2), browsers + deploy + README (3). Suites: 295 unit (+3 opt-in benches); 61 e2e
 (59 by default + the opt-in frame-time and screenshot specs), passing in Chromium, Firefox and WebKit (`BROWSERS=all`: 173 passed, 10 skipped).
-**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phase 1 is next). It goes ahead of the follow-ups listed
+**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phase 1 done, phase 2 is next). It goes ahead of the follow-ups listed
 under M10, M12 and U2, and the backlog.
 
 ---
@@ -36,7 +36,7 @@ under M10, M12 and U2, and the backlog.
 | M11 | ~~AI Q&A (bring-your-own key) + AI-enhanced summaries~~ | ❌ dropped 2026-12-01 (D45) |
 | M12 | Scale hardening, robustness tests, performance pass, polish + rename to **amoeba** | ✅ built 2026-12-02 (review pending) |
 | U2 | Visual redesign (warm palette, mono type, new diagrams) + rename to **imex** | ✅ 2026-11-19 |
-| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 📋 planned 2026-12-30 (next) |
+| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phase 1 of 8 done 2026-12-30 |
 
 ---
 
@@ -142,7 +142,7 @@ the busiest-week slide gets the drop.
       exact total, and says the habits slides are based on a sample
 - [x] 1.6 Wrapped page: form, "what will be requested" line, progress, privacy pill state, plain table of results. Messages for
       unknown user, no activity, rate limited, offline, blocked by the site's security policy
-- [ ] 1.7 E2E with GitHub mocked: zero requests before Generate, every failure message. CLAUDE.md privacy rule and
+- [x] 1.7 E2E with GitHub mocked: zero requests before Generate, every failure message. CLAUDE.md privacy rule and
       README wording updated
 
 *Done when:* a real public username gives a correct table of numbers.
@@ -212,6 +212,11 @@ the busiest-week slide gets the drop.
 - [ ] 8.5 Deployment: apply the new security policy on the host, if and where amoeba is hosted
 - [ ] 8.6 The M12 review that is still open
 - [ ] 8.7 Final approval of M13 (Definition of Done)
+- [ ] 8.8 `CLAUDE.md` privacy rule (step 1.7 updated the README only: the project instructions were not changed by an
+  agent without your say-so). Suggested wording for the rule: "**Privacy:** no network calls with user code or analysed
+  metadata, ever. GitHub Wrapped (D51) is the one feature that goes online: only on *Generate*, only to
+  `api.github.com` and `avatars.githubusercontent.com`, only through `src/net/github.ts`. The service worker ignores
+  cross-origin requests. Any other network feature must be opt-in, clearly labelled and change the "100% local" indicator."
 
 Defaults chosen where the plan was silent (say if any should change):
 - The year picker starts on the current year, except in January, when it starts on the year just ended.

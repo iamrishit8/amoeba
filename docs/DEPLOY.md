@@ -33,6 +33,8 @@ This policy is what `tests/e2e/m12-deploy.spec.ts` runs the whole app under (sam
 with Mermaid, search) and asserts no violation. The test reads it from this block, so keep the two in step.
 `connect-src 'self'` means the browser itself blocks any request to another origin: amoeba's privacy promise becomes
 something the platform enforces.
+It also switches GitHub Wrapped (M13, D51) off: the page says the site's policy does not allow contacting GitHub. A policy
+that allows it arrives with M13 step 6.5.
 
 ```csp
 default-src 'self';

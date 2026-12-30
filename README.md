@@ -6,6 +6,11 @@ Drop in a file, a folder or a ZIP and get an interactive explanation of an unfam
 what it is, how it is organised, how requests and data flow, what is risky, and why it appears to be
 built the way it is. **Everything runs in your browser. Your code never leaves your machine.**
 
+One feature goes online: **GitHub Wrapped**, a year-in-code page being built (milestone M13, so far a table of numbers
+at `#wrapped`). Only when you press *Generate*, your browser asks GitHub (`api.github.com` and
+`avatars.githubusercontent.com`, nothing else) for the public activity of the username you typed. Nothing from a
+project you analyse is ever sent, and there is no amoeba server.
+
 ![Orientation: summary, size, and a treemap of the codebase](docs/screenshots/orientation.png)
 
 | | |
@@ -32,6 +37,7 @@ npm run preview
 
 [docs/DEPLOY.md](docs/DEPLOY.md) covers hosting: HTTPS, caching, and a strict Content-Security-Policy
 (`connect-src 'self'`, so the browser itself blocks any request to another origin) that the test suite verifies.
+Under that policy GitHub Wrapped is switched off, and says so.
 
 ## Test
 
