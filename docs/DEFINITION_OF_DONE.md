@@ -42,7 +42,8 @@ apply, that's fine; if it applies and is unmet, the task stays open in [TODO.md]
 
 ## 6. It's committed
 
-- [ ] One coherent commit (or a few) with message `Mn: …`, code and docs together.
+- [ ] One commit per feature with message `Mn: …`, code and docs together.
+- [ ] At the end of a phase: everything green, then pushed to `main`.
 
 ---
 

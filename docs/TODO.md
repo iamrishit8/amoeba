@@ -9,8 +9,9 @@ Statuses: `[ ]` open · `[~]` in progress · `[x]` done. Each milestone is done 
 **M11 (AI Q&A) is dropped** (D45): amoeba stays fully local. **The app is renamed to amoeba** (D44).
 **M12 is built and waiting for owner review** (2026-12-02; dev server at http://localhost:5173): rename (slice 0),
 robustness (1), scale + performance (2), browsers + deploy + README (3). Suites: 295 unit (+3 opt-in benches); 61 e2e
-(59 by default + the opt-in frame-time and screenshot specs), passing in Chromium, Firefox and WebKit (`BROWSERS=all`: 173 passed, 10 skipped). M12 was the last planned milestone;
-what remains are the follow-ups listed under M10, M12 and U2, and the backlog.
+(59 by default + the opt-in frame-time and screenshot specs), passing in Chromium, Firefox and WebKit (`BROWSERS=all`: 173 passed, 10 skipped).
+**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phase 1 is next). It goes ahead of the follow-ups listed
+under M10, M12 and U2, and the backlog.
 
 ---
 
@@ -35,6 +36,197 @@ what remains are the follow-ups listed under M10, M12 and U2, and the backlog.
 | M11 | ~~AI Q&A (bring-your-own key) + AI-enhanced summaries~~ | ❌ dropped 2026-12-01 (D45) |
 | M12 | Scale hardening, robustness tests, performance pass, polish + rename to **amoeba** | ✅ built 2026-12-02 (review pending) |
 | U2 | Visual redesign (warm palette, mono type, new diagrams) + rename to **imex** | ✅ 2026-11-19 |
+| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 📋 planned 2026-12-30 (next) |
+
+---
+
+## M13: GitHub Wrapped (planned)
+
+Added 2026-12-30 at the owner's request, ahead of the open follow-ups. Enter a GitHub username or profile link, get a
+full-screen animated story of that person's year, with its own look and its own music, and save it as a video or an
+image. Decisions: D51 (network), D52 (one renderer, look and motion), D53 (music and video).
+
+**Settled with the owner:** profiles, not single repos · username only, plus an optional token that is never saved ·
+Wrapped is the only feature that goes online · loud look of its own with amoeba touches · year picker, default 2026 ·
+PNG cards **and** video **and** music, all different for each user.
+
+### What the user sees
+1. Home gets a "GitHub Wrapped" card. It opens the Wrapped page: username or link, year, optional token (collapsed, from phase 7), and
+   a line saying exactly what will be requested and from where. Nothing is sent before **Generate**.
+2. Progress in plain words ("1,200 of 2,672 commits"), with Cancel and "Show me what you have".
+3. The story: full screen, 9:16 stage, segmented progress bar, music. Tap or ←/→ to move, Space or hold to pause, M to
+   mute, Esc to close.
+4. The end card: Replay, Save video, Save image (story 1080×1920, square 1080×1080), Share where the browser supports it.
+
+### Slides
+A story has 10–14 slides. Slides marked * are always shown; the rest compete on how unusual the number is for that user,
+so the choice of slides also differs per user. A slide with too little data is left out, never shown with a zero.
+
+| # | Slide | Data | Confidence |
+|---|---|---|---|
+| 1* | Opening: avatar, name, year | profile | resolved |
+| 2* | Total contributions, counting up | calendar (token) or commits + PRs + issues (no token) | resolved / heuristic |
+| 3* | The year as a heatmap | same | resolved / heuristic |
+| 4 | Longest streak, longest break | daily counts | same as 3 |
+| 5 | Busiest day and month | daily counts | same as 3 |
+| 6 | 24-hour clock: night owl or early bird | commit times with their own UTC offset | resolved; heuristic if > 20% have no offset |
+| 7 | Weekday rhythm, weekend share | commit times | as 6 |
+| 8 | Commit messages: top words, shortest, "fix" count, latest-night commit | commit messages | resolved |
+| 9* | Top 5 repos, countdown | commits per repo | resolved |
+| 10 | Languages as "genres" | main language of each repo, weighted by commits | heuristic |
+| 11 | PRs opened / merged, issues, reviews (reviews: token only) | search counts | resolved |
+| 12 | Open source: repos of others contributed to | repo owner ≠ user | resolved |
+| 13 | New repos, most-starred | repos created in the year; stars are today's count | resolved |
+| 14 | Compared with last year | last year's totals (counts only) | as 2 |
+| 15* | Coder personality, with the numbers behind it | rules over the metrics | heuristic |
+| 16* | Summary card | all | labelled |
+
+### What makes each one different
+Everything comes from `identity(login, year, metrics)`: a hash of `login + year` seeds the choices, the metrics steer them.
+Same user, same year and same data always give the same result (tests, replays and re-exports rely on it).
+
+| Part | Driven by | Variety |
+|---|---|---|
+| Creature: the user's own amoeba, on every slide | 12 lobes = commits per month, nucleus = share of the top repo, texture = languages | continuous |
+| Visual world (background and transitions) | personality, then seed | 6: orbits, city, waves, constellation, cells, weave |
+| Palette | top language family, then seed | 10 hand-made palettes, all text pairs AA |
+| Slides and their order | most unusual numbers first, between fixed start and end | varies |
+| Music genre | hour-of-day profile and pace, then seed | 6: lo-fi, synthwave, house, drum and bass, ambient, chiptune |
+| Tempo | commits per active day | 72–172 BPM, inside the genre's range |
+| Key and scale | seed for the key; late-night share for minor/major | 12 keys × 4 scales |
+| Melody | the 52 weekly totals become the notes: busier week = higher note, empty week = rest | the user's own tune |
+| Drums and bass | the 7 weekday totals set the accents; long streaks hold the bass longer | varies |
+
+The music is synthesised with Web Audio: no samples, no audio files, no licences. Slide changes land on bar lines, and
+the busiest-week slide gets the drop.
+
+### How it is built
+- `src/core/wrapped/` (pure, Node-tested): `types.ts`, `input.ts` (username or link → login), `github.ts` (requests and
+  paging; `fetch` is passed in), `metrics.ts`, `persona.ts`, `identity.ts`, `story.ts` (slides and timeline), `score.ts` (notes)
+- `src/net/github.ts`: the only file in the app allowed to call another origin; allowlist `api.github.com` and
+  `avatars.githubusercontent.com`
+- `src/ui/wrapped/`: `WrappedPage.tsx`, `Player.tsx`, `draw/` (`drawFrame(ctx, story, t)` and the six worlds), `synth.ts`, `share.ts`
+- `src/workers/wrapped-export.worker.ts`: draws on an `OffscreenCanvas`, encodes and writes the video file
+- IndexedDB: new `wrapped` store (DB version 1 → 2), key `login:year`, holding computed metrics only: no token, no raw
+  commit list. The few words and messages shown on slides are kept. Can be deleted from the Wrapped page
+- Everything loads lazily: the Home and analysis bundles do not grow by more than 5 KB gzipped
+
+### Checked on 2026-12-30 (so the plan does not rest on guesses)
+- From a browser, `api.github.com` allows cross-origin calls, also with an `Authorization` header; avatars too. The public
+  contribution calendar page does not, so without a token the calendar is rebuilt from commits, PRs and issues
+- Anonymous limits: 10 searches a minute, 60 other calls an hour; GraphQL needs a token. A search returns at most 1,000
+  results, so busy years are split into date windows
+- Commit search returns the author's UTC offset for many commits, but not all (`Z` for 45 of 100 in one sample)
+- "Sign in with GitHub" needs a server for the token exchange, so it is out (D19)
+- Chromium encodes H.264 + AAC at 1080×1920. Per MDN, Firefox has no AAC encoder → WebM (VP9 + Opus) there. Safari encodes
+  audio only from version 26 → older ones get the image cards and a clear message
+- `mediabunny` (MP4/WebM writer): MPL-2.0, about 72 KB gzipped for what we need, no runtime dependencies of note
+
+### Phases (restructured 2026-12-30: everything that needs the owner comes last)
+
+**How we work through them**
+- Every numbered feature is **one commit** with its tests and docs (`M13: 1.2 …`). Each phase ends with typecheck, unit, e2e
+  and build green, then **one push to `main`**.
+- Phases 1–7 need nothing from the owner and run one after the other without waiting for approval. Phase 8 collects
+  everything only the owner can do. An open question gets a sensible default, noted under 8, instead of stopping the work.
+- Because look and sound are reviewed late, everything likely to change by taste (palettes, worlds, slide wording, genre
+  settings, personalities) is data in its own file, so feedback in phase 8 means editing values, not rewriting code.
+- Until 6.4 the page is reachable only by its address (`#wrapped`), with no link on Home: `main` never shows a half-built feature.
+
+**Phase 1: data, public only**
+- [ ] 1.1 Invented GitHub users as fixtures with `ground-truth.json`: busy, quiet, night owl, one repo, empty year, 3,000+ commits
+- [ ] 1.2 `input.ts`: `name`, `@name`, `github.com/name`, full URLs; clear errors for repo links, organisations, invalid names
+- [ ] 1.3 `src/net/github.ts` (the only door out) + a guard test that no other file calls another origin
+- [ ] 1.4 `github.ts`: profile, repos, commits in date windows, PR / merged / issue counts, last year's totals
+- [ ] 1.5 Rate limits: visible countdown, cancel, keep partial results. Above 3,000 commits it stops fetching details, uses the
+      exact total, and says the habits slides are based on a sample
+- [ ] 1.6 Wrapped page: form, "what will be requested" line, progress, privacy pill state, plain table of results. Messages for
+      unknown user, no activity, rate limited, offline, blocked by the site's security policy
+- [ ] 1.7 E2E with GitHub mocked: zero requests before Generate, every failure message. CLAUDE.md privacy rule and
+      README wording updated
+
+*Done when:* a real public username gives a correct table of numbers.
+
+**Phase 2: metrics, personality, identity**
+- [ ] 2.1 `metrics.ts`: every number in the slide table with its confidence. Reuses `core/viz/calendar.ts`. Handles leap years,
+      time zones, a year still in progress ("so far"), bots, merge commits
+- [ ] 2.2 `persona.ts`: 12 personalities as rules with their evidence (Midnight Refactorer, Weekend Warrior, Streak Machine,
+      Polyglot, Open Sourcerer, Bug Hunter, …). Friendly wording only; quiet years get a kind one
+- [ ] 2.3 `identity.ts`: seed, creature, world, palette
+- [ ] 2.4 `story.ts`: slide choice, order and timeline
+- [ ] 2.5 `score.ts`: genre, tempo, key, melody, drums, bass as notes
+- [ ] 2.6 Difference test: same input → identical output; 200 invented users → no two share a creature or melody, and any two
+      differ in at least 3 of palette, world, genre, key, tempo and slide order in ≥ 95% of pairs
+- [ ] 2.7 `wrapped` store in IndexedDB (DB version 2, migration test), reopen and delete
+
+*Done when:* the page also lists personality, palette, world, genre and notes for a user.
+
+**Phase 3: the story player**
+- [ ] 3.1 `drawFrame` base: stage, type, transitions, the creature, first world and first palette
+- [ ] 3.2 Slides 1–8
+- [ ] 3.3 Slides 9–16
+- [ ] 3.4 The other five worlds
+- [ ] 3.5 The other nine palettes, contrast-checked
+- [ ] 3.6 `Player.tsx`: timeline, progress bar, tap / keyboard / hold, resize, full screen, desktop framing
+- [ ] 3.7 Accessibility: slide text mirrored in the DOM, "view as list", still slides under reduced motion, no flashing above
+      3 per second
+- [ ] 3.8 Frame budget: 60 fps on the dev Mac, worst frame under 33 ms, numbers in QUALITY.md. E2E: play to the end, keyboard,
+      reduced motion, very long and non-Latin names
+- [ ] 3.9 Self-review of screenshots of every slide in every world; problems fixed before moving on
+
+**Phase 4: music**
+- [ ] 4.1 `synth.ts`: instruments and one mix chain with a limiter
+- [ ] 4.2 Live playback in sync with the slides (the audio clock leads); pause, seek, mute (remembered), volume
+- [ ] 4.3 Lo-fi, synthwave, house
+- [ ] 4.4 Drum and bass, ambient, chiptune
+- [ ] 4.5 Offline render of the same score for the video. Tests: not silent, no clipping, right length
+
+**Phase 5: images and video**
+- [ ] 5.1 PNG cards, story 1080×1920 and square 1080×1080
+- [ ] 5.2 Video in a worker: 1080×1920, 30 fps, 35–50 s, target under 40 MB. MP4 (H.264 + AAC), else WebM (VP9 + Opus), else
+      images only with an explanation. Codec picked with `isConfigSupported`
+- [ ] 5.3 Progress, cancel, page stays responsive
+- [ ] 5.4 Share sheet through `navigator.share` when files are supported, else download
+- [ ] 5.5 Tests: the exported file is read back (duration, size, both tracks); a video frame matches the player at that time
+
+**Phase 6: finish what needs no owner**
+- [ ] 6.1 Built-in invented example profile ("See an example", works offline)
+- [ ] 6.2 Manual entry with a worked example, terms, shortcuts
+- [ ] 6.3 Chromium, Firefox and WebKit through Playwright; phone width; light and dark around the story
+- [ ] 6.4 Home card: the feature becomes visible
+- [ ] 6.5 `docs/DEPLOY.md`: default policy with the two GitHub hosts in `connect-src`, strict policy kept as "Wrapped off"; both tested
+- [ ] 6.6 ARCHITECTURE, FLOWS, CONVENTIONS, QUALITY, README screenshot
+
+**Phase 7: token mode, built against mocks**
+- [ ] 7.1 Token field (collapsed, optional). In memory only: never stored, logged, put in a URL or in an error message; tested
+- [ ] 7.2 GraphQL data: exact calendar, reviews, language sizes, private contributions if the token allows them
+- [ ] 7.3 Private repos: names hidden in story and exports by default ("a private project"), with a switch to show them;
+      their commit messages never on a slide
+- [ ] 7.4 Bad, expired or too-narrow token messages; a short "how to make a read-only token" guide on the page
+
+**Phase 8: the owner's part** (nothing here blocks phases 1–7)
+- [ ] 8.1 Review the look: slides, worlds, palettes, personalities, wording
+- [ ] 8.2 Review the sound: the six genres. One that is not good enough is dropped
+- [ ] 8.3 Create a read-only GitHub token, try it in the app, compare the numbers with the GitHub profile page
+- [ ] 8.4 Try it in real Safari and on a real phone; post one exported video to a real app
+- [ ] 8.5 Deployment: apply the new security policy on the host, if and where amoeba is hosted
+- [ ] 8.6 The M12 review that is still open
+- [ ] 8.7 Final approval of M13 (Definition of Done)
+
+After each feedback round: fixes, one commit each, then a push.
+
+### Later (not in M13)
+- [ ] Repo Wrapped: the same story for a dropped codebase, from the M9 history, fully local
+- [ ] Lines added / removed (one request per commit without a token), two-person comparison, GitLab
+
+### Risks
+| Risk | Answer |
+|---|---|
+| Anonymous rate limits make busy users wait minutes | progress, "Show me what you have", 3,000-commit cap; token option from phase 7 |
+| Generated music sounds cheap | reviewed in 8.2; if a genre is not good enough it is dropped, not shipped |
+| Numbers differ from the profile page without a token | labelled "public activity, approximate", with the reason |
+| Look and sound are reviewed late, so changes could be costly | taste lives in data files; screenshots self-reviewed in 3.9 |
+| Video export is slow or unsupported | tested at runtime, images always work |
 
 ---
 

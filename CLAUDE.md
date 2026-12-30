@@ -11,7 +11,7 @@ React 19 + TypeScript + Vite + Tailwind v4, analysis in Web Workers, IndexedDB f
 3. Read the part of [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (and [docs/FLOWS.md](docs/FLOWS.md)) that covers the code you will touch.
 4. For UI work, read [docs/CONVENTIONS.md](docs/CONVENTIONS.md) § UI.
 5. Before calling anything finished, go through [docs/DEFINITION_OF_DONE.md](docs/DEFINITION_OF_DONE.md).
-6. At the end of every phase: keep the app running at http://localhost:5173, walk the owner through what changed,
+6. At the end of every milestone (in M13, phases 1–7 run without waiting; the owner's part is phase 8): keep the app running at http://localhost:5173, walk the owner through what changed,
    and **wait for their approval before starting the next milestone** (DoD § Phase review).
 
 ## Docs are part of the change
@@ -64,5 +64,6 @@ npm run bench:l1l2   # L1 vs L2 accuracy → tests/bench/l1-vs-l2.results.json
 
 ## Git
 
-- Commit per milestone slice; message `Mn: what changed` (or `docs:` / `ui:` / `fix:` for cross-cutting work).
-- Work is on `main` for now; don't push or open PRs unless asked.
+- Commit after each feature (tests and docs included); message `Mn: what changed` (or `docs:` / `ui:` / `fix:` for cross-cutting work).
+- Work is on `main`. Push to `origin/main` at the end of each phase, once typecheck, tests and build pass (owner, 2026-12-30).
+  Don't push mid-phase or open PRs unless asked.

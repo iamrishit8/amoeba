@@ -478,7 +478,7 @@ D18–D24 record choices that were already in the code but never written down.
 - **Alternatives rejected:** Renaming the DB (see D33); dropping old keys (users would lose their theme and ticks).
 
 ## D45: M11 (AI Q&A with a bring-your-own key) is dropped; amoeba stays fully local
-- **Date / phase:** 2026-12-01 · before M12 · **Status:** Accepted (owner request)
+- **Date / phase:** 2026-12-01 · before M12 · **Status:** Accepted (owner request); "no network calls" superseded by D51 for GitHub Wrapped only
 - **Context:** M11 was the only planned feature that could send data off the machine, and it needed its own privacy
   design. The owner chose to skip it and finish with M12.
 - **Decision:** No AI features, no API keys, no network calls. The "100% local" pill has no other state. The service
@@ -570,3 +570,37 @@ D18–D24 record choices that were already in the code but never written down.
 - **Why:** It says the name. A first version with a centred nucleus read as a fried egg; lobes and an off-centre nucleus fix
   that. Vacuole dots were tried and dropped: noise at 26 px.
 - **Alternatives rejected:** Keeping the arrows; a lettermark (loses the identity the square gave).
+
+## D51: GitHub Wrapped is the one feature that goes online (supersedes the "no network calls" part of D45)
+- **Date / phase:** 2026-12-30 · M13 (planned) · **Status:** Accepted (owner request)
+- **Context:** Wrapped tells the story of a person's GitHub year, and that data only exists on GitHub. D45 had made
+  amoeba free of any network call; D19 allows opt-in ones.
+- **Decision:** Wrapped is a separate page that contacts `api.github.com` and `avatars.githubusercontent.com`, directly from
+  the browser, only after the user presses Generate. No backend. Username only by default; an optional token stays in memory
+  and is never stored. All such calls live in `src/net/github.ts`, guarded by a test. The privacy pill changes on that
+  page. Code analysis stays fully local and nothing from an analysed project is ever sent. AI features stay dropped (D45).
+- **Why:** It keeps the promise that matters (your code never leaves) literally true, and makes the exception visible.
+- **Alternatives rejected:** "Sign in with GitHub" (the token exchange needs a server); a proxy for the contribution calendar
+  (same, and it would see every username); asking users to upload a GitHub data export (slow, few would do it).
+
+## D52: Wrapped has its own look and motion, drawn by one canvas renderer (exception to D36)
+- **Date / phase:** 2026-12-30 · M13 (planned) · **Status:** Accepted
+- **Context:** Wrapped is meant to be showy, while D36 allows only motion that explains something. It must also look the same
+  on screen, in the video and on the image cards.
+- **Decision:** Inside the story, decorative and continuous motion and a separate set of palettes are allowed; the rest of the
+  app keeps D36 and the tokens. Reduced motion still wins: still slides, advanced by hand. Everything is drawn by a pure
+  function of time, `drawFrame(ctx, story, t)`, used by the player, the video and the cards. Canvas text is mirrored in the DOM.
+  Look, slide choice and music come from a hash of login + year steered by the metrics, so results differ between users and
+  repeat exactly for the same data.
+- **Why:** One renderer cannot drift from itself, and a deterministic one can be tested.
+- **Alternatives rejected:** DOM/CSS slides (cannot be captured into a video without a second renderer); WebGL (more power than
+  2D shapes and type need); random looks on each run (a replay or re-export would change the user's story).
+
+## D53: Wrapped music is synthesised from the user's data; video is encoded in the browser with WebCodecs
+- **Date / phase:** 2026-12-30 · M13 (planned) · **Status:** Accepted (confirm the library when phase 5 starts)
+- **Decision:** A score is computed from the metrics (weekly totals become the melody) and played with Web Audio; the same score is
+  rendered offline for the video. Video frames are encoded with WebCodecs in a worker and written with `mediabunny`, loaded only
+  on export. MP4 (H.264 + AAC) first, WebM (VP9 + Opus) where AAC is missing (Firefox), image cards where neither works.
+- **Why:** No audio licences, no large files, every user gets their own tune, and nothing is uploaded to make the video.
+- **Alternatives rejected:** Licensed or bundled tracks (rights, size, same for everyone); `MediaRecorder` (records in real time and
+  drops frames on slow machines); ffmpeg.wasm (tens of MB); `mp4-muxer` (deprecated in favour of `mediabunny`).
