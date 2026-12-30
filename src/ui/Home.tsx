@@ -8,6 +8,7 @@ import { canPickDirectory, fromDirectoryHandle, fromDrop, fromFileList } from '.
 import { HelpManual } from './help/HelpManual';
 import { HeroGraph } from './HeroGraph';
 import { SkippedList } from './Orientation';
+import { WrappedCard } from './WrappedCard';
 
 const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Network, title: 'System map', text: 'Folders, files and imports, zoomable, with resolved vs inferred edges.' },
@@ -97,6 +98,8 @@ export function Home() {
           <SkippedList a={analysis} open />
         </div>
       )}
+
+      <WrappedCard />
 
       <div className="card" data-testid="project-list">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3.5">

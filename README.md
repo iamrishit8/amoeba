@@ -6,10 +6,10 @@ Drop in a file, a folder or a ZIP and get an interactive explanation of an unfam
 what it is, how it is organised, how requests and data flow, what is risky, and why it appears to be
 built the way it is. **Everything runs in your browser. Your code never leaves your machine.**
 
-One feature goes online: **GitHub Wrapped**, a year-in-code story being built (milestone M13: it plays, without music or export yet,
-at `#wrapped`). Only when you press *Generate*, your browser asks GitHub (`api.github.com` and
-`avatars.githubusercontent.com`, nothing else) for the public activity of the username you typed. Nothing from a
-project you analyse is ever sent, and there is no amoeba server.
+One feature goes online: **GitHub Wrapped**, a year on GitHub as an animated story with its own music, saved as a video
+or a picture (open it from the home page; "See an example" needs no network). Only when you press *Generate*, your browser
+asks GitHub (`api.github.com` and `avatars.githubusercontent.com`, nothing else) for the public activity of the username
+you typed. Nothing from a project you analyse is ever sent, and there is no amoeba server.
 
 ![Orientation: summary, size, and a treemap of the codebase](docs/screenshots/orientation.png)
 

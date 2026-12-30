@@ -306,3 +306,20 @@ svg [tabindex]:focus:not(:focus-visible) { outline: none; }
   .wrapped-stage { width: min(calc(100vw - 160px), calc((100dvh - var(--w-frame)) * 9 / 16)); border-radius: 18px; box-shadow: 0 24px 70px color-mix(in srgb, black 45%, transparent); }
   .wrapped-arrow { display: grid; }
 }
+
+/* The Home card for GitHub Wrapped (M13 6.4). Its colours come from a story palette set on the element (WrappedCard.tsx),
+   so it looks the same in both themes. */
+.wrapped-card { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; overflow: hidden; padding: 28px; border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-md); color: var(--wc-ink); background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--wc-accent) 26%, var(--wc-bg)), var(--wc-bg) 60%); }
+.wrapped-card-label { font: 500 11px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--wc-accent2); }
+.wrapped-card-text { color: var(--wc-muted); }
+.wrapped-card-link { display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; border-radius: 999px; background: var(--wc-accent); color: var(--wc-bg); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+.wrapped-card-link:hover { background: var(--wc-ink); }
+.wrapped-card a:focus-visible { outline-color: var(--wc-ink); border-radius: 999px; }
+.wrapped-fan { position: relative; flex: 0 0 280px; height: 190px; margin-inline: auto; }
+.wrapped-mini { position: absolute; top: 14px; width: 92px; filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.35)); transition: transform var(--dur-2) var(--ease-out); font-family: var(--font-sans); }
+.wrapped-mini-left { left: 26px; transform: rotate(-9deg); }
+.wrapped-mini-mid { left: 94px; top: 4px; z-index: 1; width: 100px; }
+.wrapped-mini-right { left: 164px; transform: rotate(9deg); }
+.wrapped-card:hover .wrapped-mini-left { transform: rotate(-13deg) translateX(-10px); }
+.wrapped-card:hover .wrapped-mini-mid { transform: translateY(-5px); }
+.wrapped-card:hover .wrapped-mini-right { transform: rotate(13deg) translateX(10px); }

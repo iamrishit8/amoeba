@@ -201,3 +201,25 @@ test('at phone width, light and dark, nothing runs off the side and the story fi
     expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('main')!.scrollWidth))).toBeLessThanOrEqual(390);
   }
 });
+
+test('the Home card leads to Wrapped, asks nothing by itself and fits narrow screens in both themes', async ({ page }) => {
+  const { outside } = await fakeGitHub(page, loadUser('busy'));
+  await page.goto('/');
+  const card = page.getByTestId('wrapped-card');
+  await expect(card).toContainText('only when you press Generate');
+  await expect(page.getByTestId('privacy-pill')).toContainText('100% local');
+  for (const width of [1400, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await card.scrollIntoViewIfNeeded();
+    const box = (await card.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await card.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  }
+  await page.getByTestId('wrapped-card-link').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('wrapped-form')).toBeVisible();
+  await expect(page.getByTestId('privacy-pill')).toContainText('asks GitHub');
+  expect(outside).toEqual([]);
+  await page.getByTestId('home-link').click();
+  await expect(card).toBeVisible();
+});

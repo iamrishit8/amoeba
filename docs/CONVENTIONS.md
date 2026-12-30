@@ -176,7 +176,9 @@ If you need a new pattern twice, add it to `kit.tsx` / `index.css` and document 
 ### GitHub Wrapped (D52)
 
 The story and its player use the story's palette, not the app tokens: the player sets `--w-ground`, `--w-bg` and
-`--w-ink` from the palette data and styles itself with `.wrapped-*` classes. Words and looks that may change by taste
+`--w-ink` from the palette data and styles itself with `.wrapped-*` classes. The one exception outside the story is the Home card (`.wrapped-card`): it takes a story palette from the data through `--wc-*` properties,
+so it looks the same in both themes and no colour is written in the CSS.
+Words and looks that may change by taste
 live in `core/wrapped/data/`, as do the instrument sounds (`genres.ts`; after a change run
 `tests/e2e/m13-sound.spec.ts` and `scripts/wrapped-audio.mjs`). Every sound starts and ends with a ramp. Canvas type is at least 28 stage units (10 px on a 390 px phone).
 Every word on the canvas must also come out of `slideText` (live region and list view); under reduced motion nothing

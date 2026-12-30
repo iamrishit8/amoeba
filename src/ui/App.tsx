@@ -8,7 +8,7 @@ import { LogoMark } from './Logo';
 import { ProjectView } from './ProjectView';
 import { ProgressPanel } from './ProgressPanel';
 
-// GitHub Wrapped is reached by its address only for now, and loaded only then.
+// GitHub Wrapped is #wrapped (linked from the Home card), and its code is loaded only there.
 const WrappedPage = lazy(() => import('./wrapped/WrappedPage'));
 const onHash = (changed: () => void) => {
   window.addEventListener('hashchange', changed);
