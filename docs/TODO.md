@@ -662,6 +662,9 @@ narrow layout), renames e2e in `m9-history.spec.ts`. Suites: 164 unit (+1 opt-in
 
 Add bugs here with a one-line repro.
 
+- [ ] Intermittent in WebKit (2026-12-31, once in a full `BROWSERS=all` run, 3/3 passes alone): `u4-manual.spec.ts`
+      "contents column on wide screens": after following the Impact link the contents list stayed on Dependencies
+
 - [x] **Check:** `marked` does not sanitize link URLs (2026-11-19). **It could:** the project name (folder/ZIP
       name or `package.json` name) reached the Orientation summary unescaped, so `[x](javascript:…)` became a live link
       in the preview. Fixed twice: the report escapes the summary, and `src/ui/markdown.ts` drops unsafe link/image

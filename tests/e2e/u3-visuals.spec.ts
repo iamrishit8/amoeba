@@ -28,7 +28,7 @@ test('motion: nav highlight follows the tab; progress shows the pipeline steps',
   await page.goto('/');
   await page.getByTestId('sample-project').click();
   // the stepper appears while analysing (it may finish quickly, so accept either state)
-  await expect(page.getByTestId('progress-steps').or(page.getByTestId('project-name'))).toBeVisible();
+  await expect(page.getByTestId('progress-steps').or(page.getByTestId('project-name')).first()).toBeVisible();
   await expect(page.getByTestId('progress')).toHaveCount(0, { timeout: 90_000 });
   const pill = page.getByTestId('nav-pill');
   const before = await pill.evaluate((el) => el.style.transform);
