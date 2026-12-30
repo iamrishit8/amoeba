@@ -150,7 +150,7 @@ the busiest-week slide gets the drop.
 **Phase 2: metrics, personality, identity**
 - [x] 2.1 `metrics.ts`: every number in the slide table with its confidence. Reuses `core/viz/calendar.ts`. Handles leap years,
       time zones, a year still in progress ("so far"), bots, merge commits
-- [ ] 2.2 `persona.ts`: 12 personalities as rules with their evidence (Midnight Refactorer, Weekend Warrior, Streak Machine,
+- [x] 2.2 `persona.ts`: 12 personalities as rules with their evidence (Midnight Refactorer, Weekend Warrior, Streak Machine,
       Polyglot, Open Sourcerer, Bug Hunter, …). Friendly wording only; quiet years get a kind one
 - [ ] 2.3 `identity.ts`: seed, creature, world, palette
 - [ ] 2.4 `story.ts`: slide choice, order and timeline
@@ -221,6 +221,8 @@ Defaults chosen where the plan was silent (say if any should change):
   each kind, from the same requests as the counts). Habits (hours, weekdays, words) use commits only.
 - Commits with a tool-written message (`[skip ci]`, dependency bumps, release commits) count, but are left out of habits.
   Merges are left out of words. Night is 22:00–04:59.
+- Personalities (names, wording, thresholds) are in `src/core/wrapped/data/personas.ts`. Below 30 contributions the
+  year is "quiet" and gets Quiet Gardener; Steady Builder is the one for no standout habit.
 
 After each feedback round: fixes, one commit each, then a push.
 
