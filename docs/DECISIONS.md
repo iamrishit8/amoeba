@@ -638,3 +638,12 @@ D18–D24 record choices that were already in the code but never written down.
 - **Why:** The arrangement is testable in Node, and live and offline sound cannot drift apart.
 - **Alternatives rejected:** A music library such as Tone.js (size, and its own transport besides our clock); relying on
   the browser's compressor as the limiter (it lets peaks through).
+
+## D57: The image cards are drawn by the story's renderer; the square one has its own layout
+- **Date / phase:** 2026-12-30 · M13 (phase 5) · **Status:** Accepted (look to be reviewed in phase 8)
+- **Decision:** The story card is the summary slide drawn finished and still. The square card (`draw/card.ts`) is composed
+  for 1:1 from the same words, palette, scenery and creature: portrait beside name and personality, numbers below.
+  Both are made on the page with a normal canvas and saved as PNG; nothing is uploaded.
+- **Why:** Same content and colours as what was watched, and nothing important cut off.
+- **Alternatives rejected:** Cropping the tall card (loses the footer or the headline); scaling it into a square with bars.
+

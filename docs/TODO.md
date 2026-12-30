@@ -182,7 +182,7 @@ the busiest-week slide gets the drop.
 - [x] 4.5 Offline render of the same score for the video. Tests: not silent, no clipping, right length
 
 **Phase 5: images and video**
-- [ ] 5.1 PNG cards, story 1080×1920 and square 1080×1080
+- [x] 5.1 PNG cards, story 1080×1920 and square 1080×1080
 - [ ] 5.2 Video in a worker: 1080×1920, 30 fps, 35–50 s, target under 40 MB. MP4 (H.264 + AAC), else WebM (VP9 + Opus), else
       images only with an explanation. Codec picked with `isConfigSupported`
 - [ ] 5.3 Progress, cancel, page stays responsive

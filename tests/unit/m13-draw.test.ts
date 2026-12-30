@@ -6,6 +6,7 @@ import { slideContent, slideText } from '../../src/core/wrapped/content';
 import { PALETTES } from '../../src/core/wrapped/data/palettes';
 import { WORLDS, type WorldId } from '../../src/core/wrapped/data/worlds';
 import { SLIDES, type SlideId } from '../../src/core/wrapped/data/slides';
+import { CARDS, drawCard, fileName, type CardShape } from '../../src/core/wrapped/draw/card';
 import { drawFrame, settledTime, slideIndexAt } from '../../src/core/wrapped/draw/frame';
 import { fixtureMetrics } from '../wrapped-data';
 import { recorder } from '../wrapped-canvas';
@@ -105,5 +106,37 @@ describe('slide text', () => {
       }
     });
     expect(drawn).toHaveLength(16);
+  });
+});
+
+describe('image cards', () => {
+  const card = (w: Wrapped, shape: CardShape) => {
+    const r = recorder();
+    drawCard(r.ctx, w, shape);
+    return r;
+  };
+
+  it('keeps every word inside both shapes, readable, and the same every time', async () => {
+    for (const name of ['busy', 'nightowl', 'onerepo', 'huge', 'quiet']) {
+      const w = await story(name);
+      w.metrics.name = `${w.metrics.login} ${'long name '.repeat(12)}`;
+      for (const shape of Object.keys(CARDS) as CardShape[]) {
+        const drawn = card(w, shape);
+        expect(drawn.calls).toEqual(card(w, shape).calls);
+        const said = drawn.texts.map((x) => x.text).join(' ');
+        expect(said, `${name} ${shape}`).toContain(`@${w.metrics.login}`);
+        for (const x of drawn.texts) {
+          expect(x.left, `${name} ${shape} "${x.text}"`).toBeGreaterThanOrEqual(0);
+          expect(x.right, `${name} ${shape} "${x.text}"`).toBeLessThanOrEqual(CARDS[shape].width);
+          expect(x.y, `${name} ${shape} "${x.text}"`).toBeLessThanOrEqual(CARDS[shape].height);
+          expect(x.size, `${name} ${shape} "${x.text}"`).toBeGreaterThanOrEqual(28);
+        }
+      }
+    }
+  });
+
+  it('names files after the person and the year', async () => {
+    const w = await story('busy');
+    expect(fileName(w, '-square.png')).toBe(`amoeba-wrapped-${w.metrics.login}-${w.metrics.year}-square.png`);
   });
 });

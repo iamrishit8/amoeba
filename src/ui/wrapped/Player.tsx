@@ -4,7 +4,7 @@
 // Sound never holds the pictures back: they run on the page's time until the browser lets audio through, then the
 // audio clock takes over and leads them. With reduced motion the pictures' clock never runs (each slide is shown
 // finished and advanced by hand); sound is off until asked for and then plays on its own.
-import { ChevronLeft, ChevronRight, List, Maximize, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, List, Maximize, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Wrapped } from '../../core/wrapped/build';
 import { createClock, type Clock } from '../../core/wrapped/clock';
@@ -14,6 +14,7 @@ import { drawFrame, settledTime, slideIndexAt } from '../../core/wrapped/draw/fr
 import { toneOf } from '../../core/wrapped/draw/scene';
 import { loadAvatar } from '../../net/github';
 import { reducedMotion } from '../motion';
+import SavePanel from './SavePanel';
 import { createSound, type LiveSound } from './sound';
 
 /** A press held at least this long pauses; a shorter one is a tap. */
@@ -57,6 +58,7 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
   const [index, setIndex] = useState(0);
   const [still] = useState(reducedMotion);
   const [list, setList] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [playing, setPlaying] = useState(!still);
   const [ended, setEnded] = useState(false);
   // with reduced motion sound is off until asked for, whatever was chosen before
@@ -270,9 +272,18 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     dialog.current?.focus();
   };
 
+  const openSave = () => {
+    pause();
+    setSaving(true);
+  };
+  const closeSave = () => {
+    setSaving(false);
+    dialog.current?.focus();
+  };
+
   const onKey = (e: KeyboardEvent) => {
     // the volume slider uses the arrows itself
-    if (list || e.target instanceof HTMLInputElement) return;
+    if (list || saving || e.target instanceof HTMLInputElement) return;
     const onButton = e.target instanceof HTMLButtonElement;
     if (e.key === 'ArrowRight') step(1);
     else if (e.key === 'ArrowLeft') step(ended ? 0 : -1);
@@ -319,7 +330,8 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       aria-label={`GitHub Wrapped ${w.metrics.year} for ${w.metrics.login}`}
       onCancel={(e) => {
         e.preventDefault();
-        if (list) closeList();
+        if (saving) closeSave();
+        else if (list) closeList();
         else onClose();
       }}
       onKeyDown={onKey}
@@ -403,7 +415,10 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
         </div>
         {ended && (
           <div className="wrapped-end" data-testid="wrapped-end">
-            <button type="button" className="wrapped-pill" onClick={replay} data-testid="wrapped-replay">
+            <button type="button" className="wrapped-pill" onClick={openSave} data-testid="wrapped-save-image">
+              <ImageIcon aria-hidden="true" size={16} /> Save image
+            </button>
+            <button type="button" className="wrapped-pill wrapped-pill-quiet" onClick={replay} data-testid="wrapped-replay">
               <RotateCcw aria-hidden="true" size={16} /> Replay
             </button>
             <button type="button" className="wrapped-pill wrapped-pill-quiet" onClick={onClose} data-testid="wrapped-done">
@@ -415,6 +430,7 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       <button type="button" className="wrapped-arrow" style={{ right: 12 }} onClick={() => step(1)} aria-label="Next slide" data-testid="wrapped-next">
         <ChevronRight aria-hidden="true" size={22} />
       </button>
+      {saving && <SavePanel wrapped={w} avatar={avatar.current ?? undefined} onClose={closeSave} />}
       {list && (
         <div className="wrapped-list" data-testid="wrapped-list">
           <div className="mx-auto w-full max-w-[560px] px-5 py-6">

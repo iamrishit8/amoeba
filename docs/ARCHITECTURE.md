@@ -194,4 +194,7 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
   1 to 4 s in Chromium, so it needs its own progress step, and cannot be cancelled once started (throw the result
   away). Frames are `drawFrame` at `n / 30` for `n < round(story.seconds * 30)`.
   The export button belongs on the end card; stop the player's sound while exporting.
+- Cards: `core/wrapped/draw/card.ts` (`drawCard`, `CARDS`, `fileName`) draws the story and square cards on any context;
+  `ui/wrapped/files.ts` turns them into PNG files and downloads them; `ui/wrapped/SavePanel.tsx` is the end card's
+  "Save image" screen. `node scripts/wrapped-sheets.mjs <dir> cards` writes them from the invented users.
 - Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses. On the volume slider the arrows change the volume.

@@ -1,5 +1,5 @@
 // Dev only: draws Wrapped slides from the invented users into PNG contact sheets, to look at them.
-//   node scripts/wrapped-sheets.mjs <out-dir> [sheet…]     sheets: slides, edge, worlds, palettes, motion (default: all)
+//   node scripts/wrapped-sheets.mjs <out-dir> [sheet…]     sheets: slides, edge, worlds, palettes, motion, cards (default: all)
 // `flash` (only when named) plays each story and counts flashes a second.
 // `contrast` (only when named) prints, for every palette × world × slide, the text that is hardest to read.
 // Needs no running server and makes no request to GitHub (tests/wrapped-mock.ts answers).
@@ -68,6 +68,18 @@ const sheets = await page.evaluate(
     };
     const want = (name) => !wanted.length || wanted.includes(name);
     const result = {};
+    if (want('cards')) {
+      const { CARDS, drawCard } = await import('/src/core/wrapped/draw/card.ts');
+      for (const name of ['busy', 'nightowl', 'onerepo', 'huge', 'quiet']) {
+        for (const [shape, size] of Object.entries(CARDS)) {
+          const c = document.createElement('canvas');
+          c.width = size.width;
+          c.height = size.height;
+          drawCard(c.getContext('2d'), buildWrapped(metrics[name]), shape);
+          result[`card-${name}-${shape}`] = c.toDataURL('image/png');
+        }
+      }
+    }
     const busy = buildWrapped(metrics.busy);
     if (want('slides')) {
       for (const name of ['busy', 'nightowl', 'onerepo', 'huge', 'quiet']) {
