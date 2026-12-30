@@ -1,6 +1,7 @@
 // M13 phase 1: the Wrapped page in the built app, with GitHub answered by the pretend one (no test calls the real
 // GitHub). Nothing is requested before Generate, only the two allowed hosts afterwards, and every failure says why.
 import { expect, test, type Page } from '@playwright/test';
+import { policy } from '../policy';
 import { loadTruth, loadUser, mockGitHub, type FixtureUser, type MockOptions } from '../wrapped-mock';
 
 // a service worker would hide requests from page.route
@@ -134,17 +135,39 @@ test('offline, and a problem at GitHub', async ({ page }) => {
   await expect(error).toContainText('503');
 });
 
-test('a site policy that forbids GitHub is named as the reason', async ({ page }) => {
+test('the Wrapped-off policy from DEPLOY.md: Generate names it as the reason, the example still plays', async ({ page }) => {
   const { outside } = await fakeGitHub(page, loadUser('quiet'));
   await page.route('http://localhost:4317/**', async (route) => {
     const res = await route.fetch();
-    await route.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': "connect-src 'self'" } });
+    await route.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': policy('csp-wrapped-off') } });
   });
   await page.goto('/#wrapped');
   await generate(page, 'fixture-tobias');
   await expect(page.getByTestId('wrapped-error')).toHaveAttribute('data-kind', 'blocked');
   await expect(page.getByTestId('wrapped-error')).toContainText('security policy');
   expect(outside.filter((u) => u.includes('search'))).toEqual([]);
+  await page.getByTestId('wrapped-see-example').click();
+  await expect(page.getByTestId('wrapped-canvas')).toHaveAttribute('data-frames', /\d/);
+});
+
+test('the default policy from DEPLOY.md: a story with its picture, and no violation', async ({ page }) => {
+  await fakeGitHub(page, loadUser('quiet'));
+  const violations: string[] = [];
+  page.on('console', (m) => m.text().includes('Content Security Policy') && violations.push(m.text()));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => console.error(`Content Security Policy: ${e.violatedDirective} ${e.blockedURI}`));
+  });
+  await page.route('http://localhost:4317/**', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': policy('csp') } });
+  });
+  await page.goto('/#wrapped');
+  await generate(page, 'fixture-tobias');
+  await closeStory(page);
+  const picture = page.locator('[data-testid="wrapped-results"] img');
+  await expect(picture).toHaveJSProperty('complete', true);
+  expect(await picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  expect(violations).toEqual([]);
 });
 
 test('lists the story, keeps it, reopens it without a request and deletes it', async ({ page }) => {

@@ -656,3 +656,14 @@ D18–D24 record choices that were already in the code but never written down.
   `drawFrame`. Cancel terminates the worker. A finished video is kept while the story is open.
 - **Why:** The page stays responsive, nothing is uploaded, and the file cannot differ from what was watched.
 - **Alternatives rejected:** Encoding on the page (janks it); a second font list for the worker (would drift from the CSS).
+
+## D59: The recommended security policy allows GitHub; "Wrapped off" is the strict one
+- **Date / phase:** 2026-12-30 · M13 (phase 6) · **Status:** Accepted
+- **Context:** `connect-src 'self'` had the browser enforce that nothing leaves it, and it also switches Wrapped off.
+- **Decision:** DEPLOY.md gives two policies. The default adds `api.github.com` and `avatars.githubusercontent.com` to
+  `connect-src` (and the picture host to `img-src`). The strict one is kept under "Wrapped off". Tests run the app under
+  both and hold the default to exactly `ALLOWED_HOSTS`.
+- **Why:** A feature linked from Home must work on a site set up as recommended; whoever wants the platform-enforced
+  promise for the whole site can still have it.
+- **Alternatives rejected:** A second page or origin for Wrapped (a second build to host); keeping the strict policy as the
+  default (the Home card would lead to a dead end).

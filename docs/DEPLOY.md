@@ -1,7 +1,7 @@
 # Deploying amoeba
 
 amoeba is a static site: one `index.html`, hashed JS/CSS chunks, WASM grammars, TypeScript library typings and a
-generated service worker. There is no server-side code, no API and no database to run. Anything that serves files
+generated service worker. There is no server-side code, no API of its own and no database to run. Anything that serves files
 over HTTPS works.
 
 ## Build
@@ -29,14 +29,31 @@ deletes the old cache (`amoeba-<version>`).
 
 ## Recommended security headers
 
-This policy is what `tests/e2e/m12-deploy.spec.ts` runs the whole app under (sample project, map, flows, data, export
-with Mermaid, search) and asserts no violation. The test reads it from this block, so keep the two in step.
-`connect-src 'self'` means the browser itself blocks any request to another origin: amoeba's privacy promise becomes
-something the platform enforces.
-It also switches GitHub Wrapped (M13, D51) off: the page says the site's policy does not allow contacting GitHub. A policy
-that allows it arrives with M13 step 6.5.
+There are two policies. Both are read by `tests/e2e/m12-deploy.spec.ts`, which runs the whole app under each (sample
+project, map, flows, data, export with Mermaid, search) and asserts no violation, so keep the blocks and the tests in step.
+
+**Default** (GitHub Wrapped works). The browser allows requests to your own origin and the two GitHub hosts Wrapped
+uses, and nothing else:
 
 ```csp
+default-src 'self';
+script-src 'self' 'wasm-unsafe-eval';
+worker-src 'self';
+connect-src 'self' https://api.github.com https://avatars.githubusercontent.com;
+img-src 'self' data: blob: https://avatars.githubusercontent.com;
+style-src 'self' 'unsafe-inline';
+font-src 'self';
+object-src 'none';
+base-uri 'self';
+form-action 'none';
+frame-ancestors 'none'
+```
+
+**Wrapped off** (strict). No request to any other origin can leave the browser: amoeba's privacy promise for your code
+becomes something the platform enforces for the whole site. The GitHub Wrapped page still opens, plays the built-in example
+and reopens saved stories, but Generate says the site's policy does not allow contacting GitHub.
+
+```csp-wrapped-off
 default-src 'self';
 script-src 'self' 'wasm-unsafe-eval';
 worker-src 'self';
@@ -54,17 +71,21 @@ Why each exception is there:
 - `'wasm-unsafe-eval'`: compiling the tree-sitter WASM grammars. Plain `'unsafe-eval'` is not needed.
 - `style-src 'unsafe-inline'`: React `style` attributes (layout sizes, chart positions) and Mermaid's generated SVG styles.
 - `img-src data: blob:`: the favicon and the PNG/SVG exports of graphs.
+- `connect-src https://api.github.com` (default only): the public profile, repositories and counts a Wrapped story is made
+  from. `https://avatars.githubusercontent.com` in `connect-src` and `img-src`: the profile picture.
 
 Also recommended: `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`,
 `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
 
 ## Host recipes
 
+The recipes use the default policy. To switch Wrapped off, put the strict one in its place.
+
 **Netlify**: publish directory `dist`, build command `npm run build`, and a `dist/_headers` file (or `netlify.toml`):
 
 ```text
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://api.github.com https://avatars.githubusercontent.com; img-src 'self' data: blob: https://avatars.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
 /index.html
@@ -86,7 +107,7 @@ need it (`frame-ancestors` is ignored in a meta tag).
 ```nginx
 location / {
   try_files $uri $uri/ /index.html;
-  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://api.github.com https://avatars.githubusercontent.com; img-src 'self' data: blob: https://avatars.githubusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'" always;
   add_header Referrer-Policy no-referrer always;
   add_header X-Content-Type-Options nosniff always;
 }
@@ -103,6 +124,7 @@ types { application/wasm wasm; }
 1. Open the site, open the browser's network panel, press "Try a sample project". Every request goes to your own
    origin; after the first load, reloading offline still works.
 2. The header pill says "100% local · nothing leaves this browser".
+   Opening GitHub Wrapped changes it to say that Wrapped asks GitHub; only pressing Generate there sends a request.
 3. The console shows no Content-Security-Policy errors.
 
 ## Browser support

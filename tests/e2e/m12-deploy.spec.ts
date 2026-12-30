@@ -1,21 +1,18 @@
-// M12 deploy check: the strict Content-Security-Policy recommended in docs/DEPLOY.md lets the whole app work (WASM
-// parsers, nested workers, the TypeScript compiler, Cytoscape, Mermaid) with no violation. `connect-src 'self'` makes
-// "nothing leaves the browser" something the browser enforces, not only something the code promises.
+// M12 deploy check, extended in M13 6.5: both Content-Security-Policies in docs/DEPLOY.md let the whole app work (WASM
+// parsers, nested workers, the TypeScript compiler, Cytoscape, Mermaid) with no violation. The default one opens
+// exactly the two GitHub hosts; "Wrapped off" has `connect-src 'self'`, so the browser itself enforces "nothing leaves".
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { policy } from '../policy';
 
-/** The policy, read from the deploy guide so the doc and the test cannot drift apart. */
-function policy(): string {
-  const doc = readFileSync(fileURLToPath(new URL('../../docs/DEPLOY.md', import.meta.url)), 'utf8');
-  const m = doc.match(/```csp\n([\s\S]*?)\n```/);
-  if (!m) throw new Error('docs/DEPLOY.md has no ```csp block');
-  return m[1].split('\n').map((l) => l.trim()).filter(Boolean).join(' ');
-}
+const HOSTS = 'https://api.github.com https://avatars.githubusercontent.com';
 
-test('the recommended Content-Security-Policy breaks nothing: analyse, map, flows, data, export', async ({ page }) => {
-  const csp = policy();
-  expect(csp).toContain("connect-src 'self'");
+for (const [block, name, connect] of [
+  ['csp', 'default', `connect-src 'self' ${HOSTS};`],
+  ['csp-wrapped-off', 'Wrapped off', "connect-src 'self';"],
+] as const) {
+test(`the ${name} Content-Security-Policy breaks nothing: analyse, map, flows, data, export`, async ({ page }) => {
+  const csp = policy(block);
+  expect(csp).toContain(connect);
   // every response carries the header (documents and worker scripts both take their policy from it)
   await page.route('**/*', async (route) => {
     const res = await route.fetch();
@@ -44,3 +41,4 @@ test('the recommended Content-Security-Policy breaks nothing: analyse, map, flow
   await expect(page.getByTestId('symbol-results')).toBeVisible();
   expect(violations).toEqual([]);
 });
+}

@@ -1,10 +1,10 @@
 // M13 phase 5: what the end card saves, in the built app, with GitHub answered by the pretend one.
-import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { ALL_FORMATS, BufferSource, Input } from 'mediabunny';
 import { createServer } from 'vite';
 import { buildWrapped } from '../../src/core/wrapped/build';
+import { policy } from '../policy';
 import { fixtureMetrics } from '../wrapped-data';
 import { loadUser, mockGitHub, type FixtureUser } from '../wrapped-mock';
 
@@ -31,12 +31,8 @@ async function saved(page: Page, testId: string) {
   return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) };
 }
 
-/** The site's policy from docs/DEPLOY.md, opened only as far as the GitHub API (step 6.5 will publish this one). */
-const POLICY = readFileSync(new URL('../../docs/DEPLOY.md', import.meta.url), 'utf8')
-  .match(/```csp\n([\s\S]*?)```/)![1]
-  .replace(/\n/g, ' ')
-  .replace("connect-src 'self'", "connect-src 'self' https://api.github.com")
-  .replace("img-src 'self'", "img-src 'self' https://avatars.githubusercontent.com");
+/** The default policy from docs/DEPLOY.md, as published. */
+const POLICY = policy('csp');
 
 /** Width and height from a PNG's first chunk. */
 const pngSize = (b: Buffer) => [b.readUInt32BE(16), b.readUInt32BE(20)];

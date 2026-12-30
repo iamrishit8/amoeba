@@ -194,7 +194,7 @@ the busiest-week slide gets the drop.
 - [x] 6.2 Manual entry with a worked example, terms, shortcuts
 - [x] 6.3 Chromium, Firefox and WebKit through Playwright; phone width; light and dark around the story (QUALITY.md § Browsers)
 - [x] 6.4 Home card: the feature becomes visible (+2.2 KB gzipped in the Home bundle)
-- [ ] 6.5 `docs/DEPLOY.md`: default policy with the two GitHub hosts in `connect-src`, strict policy kept as "Wrapped off"; both tested. The default
+- [x] 6.5 `docs/DEPLOY.md`: default policy with the two GitHub hosts in `connect-src`, strict policy kept as "Wrapped off"; both tested. The default
   policy also needs `https://avatars.githubusercontent.com` in `img-src` (the profile picture is an image, not a fetch;
   found in 5.2: `tests/e2e/m13-export.spec.ts` runs the export under that policy)
 - [ ] 6.6 ARCHITECTURE, FLOWS, CONVENTIONS, QUALITY, README screenshot
