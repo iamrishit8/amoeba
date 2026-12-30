@@ -423,3 +423,15 @@ range (`node scripts/wrapped-audio.mjs <dir>`). Levels in dBFS; bands are shares
 - A sparse year (`wrapped-nightowl`, 9 weeks with commits) has mostly rests in the melody, so bass and drums carry it:
   up to 80% of the energy is below 150 Hz.
 - Nobody has listened yet (phase 8.2): these figures say the mix is sound, not that it is good.
+
+## GitHub Wrapped export (M13 phase 5, 2026-12-30)
+
+Dev Mac, Chrome, invented users, 1080×1920 at 30 fps, MP4 (H.264 High + AAC-LC 48 kHz stereo):
+
+| Story | Length | File | Time from click to ready |
+|---|---|---|---|
+| busy (`fixture-mira`) | 42.75 s | 22.9 MB | 12.9 s |
+| night owl (`fixture-nox`) | 43.11 s | 20.1 MB | 9.8 s |
+
+Cards are 0.16 to 0.33 MB PNG. A decoded video frame differs from `drawFrame` at the same time by under 2 of 255 on
+average. Not yet tried: a phone, Firefox and Safari (phase 6.3), and a low-end machine.

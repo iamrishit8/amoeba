@@ -188,12 +188,9 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - The avatar is loaded by `loadAvatar` in `net/github.ts`, CORS-clean so the canvas can be exported (phase 5).
 - `slideText` fills a polite live region for the current slide and the "view as list" panel. With reduced motion the
   clock never runs: `drawFrame` gets `still`, and slides are advanced by hand.
-- For phase 5 (video and cards): `renderScore(wrapped)` gives the whole soundtrack (48 kHz stereo, full volume
-  whatever the player's setting, exactly `story.seconds` long, ends already faded). Call it on the page, then copy the
-  two `getChannelData` arrays and transfer them to the export worker (workers have no `OfflineAudioContext`). It takes
-  1 to 4 s in Chromium, so it needs its own progress step, and cannot be cancelled once started (throw the result
-  away). Frames are `drawFrame` at `n / 30` for `n < round(story.seconds * 30)`.
-  The export button belongs on the end card; stop the player's sound while exporting.
+- `renderScore(wrapped)` gives the whole soundtrack (48 kHz stereo, full volume whatever the player's setting,
+  exactly `story.seconds` long). It takes 1 to 4 s and cannot be stopped once started. Video frames are `drawFrame` at
+  `n / 30` for `n < round(story.seconds * 30)`.
 - Cards: `core/wrapped/draw/card.ts` (`drawCard`, `CARDS`, `fileName`) draws the story and square cards on any context;
   `ui/wrapped/files.ts` turns them into PNG files, downloads them and opens the share sheet (`navigator.share`, only
   where `canShare` takes the file; the story card is made as the story ends so that sharing follows the click at once); `ui/wrapped/SavePanel.tsx` is the end card's
@@ -202,4 +199,7 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
   demand: probe, `renderScore`, fonts, avatar bitmap, progress, cancel) and `workers/wrapped-export.worker.ts`
   (protocol in `wrapped-export.protocol.ts`: `probe` → `format`; `encode` → `progress`…, then `done` or `error`).
   The save screen shows the step, the percentage and an estimate of the time left, and has Cancel.
+- Under the strict policy in DEPLOY.md the profile picture needs `img-src https://avatars.githubusercontent.com` as
+  well as `connect-src https://api.github.com`. mediabunny can start `blob:` workers for features the export does not
+  use; `worker-src 'self'` is enough for the export (tested).
 - Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses. On the volume slider the arrows change the volume.

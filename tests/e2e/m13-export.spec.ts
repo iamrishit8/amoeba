@@ -214,10 +214,20 @@ test('a frame of the video is the picture the player draws at that time', async 
           });
         results.push({ own: difference(frame, player(i)), other: difference(frame, player(j)) });
       }
-      return results;
+      // the sound in the file is the rendered score: decoded again, about as loud
+      const { renderScore } = await load('/src/ui/wrapped/render.ts');
+      const decoder = new OfflineAudioContext(2, 1, 48_000);
+      const rms = (b: AudioBuffer) => {
+        const x = b.getChannelData(0);
+        return 20 * Math.log10(Math.sqrt(x.reduce((sum, v) => sum + v * v, 0) / x.length));
+      };
+      const heard = rms(await decoder.decodeAudioData(await file.arrayBuffer()));
+      return { results, heard, written: rms(await renderScore(w)) };
     }, metrics);
     console.log('frame differences', JSON.stringify(differences));
-    for (const d of differences) {
+    expect(differences.heard).toBeGreaterThan(-24);
+    expect(Math.abs(differences.heard - differences.written)).toBeLessThan(1.5);
+    for (const d of differences.results) {
       expect(d.own).toBeLessThan(6);
       expect(d.other).toBeGreaterThan(d.own * 2);
     }
