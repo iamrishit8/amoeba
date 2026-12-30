@@ -10,7 +10,7 @@ Statuses: `[ ]` open · `[~]` in progress · `[x]` done. Each milestone is done 
 **M12 is built and waiting for owner review** (2026-12-02; dev server at http://localhost:5173): rename (slice 0),
 robustness (1), scale + performance (2), browsers + deploy + README (3). Suites: 295 unit (+3 opt-in benches); 61 e2e
 (59 by default + the opt-in frame-time and screenshot specs), passing in Chromium, Firefox and WebKit (`BROWSERS=all`: 173 passed, 10 skipped).
-**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phases 1 to 3 done, phase 4, music, is next). It goes ahead of the follow-ups listed
+**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phases 1 to 4 done, phase 5, images and video, is next). It goes ahead of the follow-ups listed
 under M10, M12 and U2, and the backlog.
 
 ---
@@ -36,7 +36,7 @@ under M10, M12 and U2, and the backlog.
 | M11 | ~~AI Q&A (bring-your-own key) + AI-enhanced summaries~~ | ❌ dropped 2026-12-01 (D45) |
 | M12 | Scale hardening, robustness tests, performance pass, polish + rename to **amoeba** | ✅ built 2026-12-02 (review pending) |
 | U2 | Visual redesign (warm palette, mono type, new diagrams) + rename to **imex** | ✅ 2026-11-19 |
-| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phases 1–3 of 8 done 2026-12-30 |
+| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phases 1–4 of 8 done 2026-12-30 |
 
 ---
 
@@ -179,7 +179,7 @@ the busiest-week slide gets the drop.
 - [x] 4.2 Live playback in sync with the slides (the audio clock leads); pause, seek, mute (remembered), volume
 - [x] 4.3 Lo-fi, synthwave, house
 - [x] 4.4 Drum and bass, ambient, chiptune
-- [ ] 4.5 Offline render of the same score for the video. Tests: not silent, no clipping, right length
+- [x] 4.5 Offline render of the same score for the video. Tests: not silent, no clipping, right length
 
 **Phase 5: images and video**
 - [ ] 5.1 PNG cards, story 1080×1920 and square 1080×1080

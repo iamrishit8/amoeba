@@ -188,4 +188,10 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - The avatar is loaded by `loadAvatar` in `net/github.ts`, CORS-clean so the canvas can be exported (phase 5).
 - `slideText` fills a polite live region for the current slide and the "view as list" panel. With reduced motion the
   clock never runs: `drawFrame` gets `still`, and slides are advanced by hand.
+- For phase 5 (video and cards): `renderScore(wrapped)` gives the whole soundtrack (48 kHz stereo, full volume
+  whatever the player's setting, exactly `story.seconds` long, ends already faded). Call it on the page, then copy the
+  two `getChannelData` arrays and transfer them to the export worker (workers have no `OfflineAudioContext`). It takes
+  1 to 4 s in Chromium, so it needs its own progress step, and cannot be cancelled once started (throw the result
+  away). Frames are `drawFrame` at `n / 30` for `n < round(story.seconds * 30)`.
+  The export button belongs on the end card; stop the player's sound while exporting.
 - Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses. On the volume slider the arrows change the volume.
