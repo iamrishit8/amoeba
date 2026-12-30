@@ -56,6 +56,7 @@ flowchart LR
 | `src/core/report.ts` | Markdown / Notion pages / diagrams for export. | |
 | `src/core/search.ts` | Symbol + full-text search index. | Built lazily in the coordinator. |
 | `src/core/node-env.ts` | Node implementation of the pipeline environment (tests/bench). | |
+| `src/core/wrapped/` | GitHub Wrapped (M13), pure and apart from the analysis: `input.ts` (username or profile link → login, with a plain reason when it cannot). | D51 |
 | `src/workers/` | `analysis.worker.ts` (coordinator), `pool.ts` + `parse.worker.ts` (parsing), `l2.worker.ts`, `protocol.ts`, `client.ts`. | |
 | `src/db/db.ts` | IndexedDB stores: `projects`, `analyses`, `sources`, `cache`, `settings`, `handles`. | Retention + quota handling. |
 | `src/store/store.ts` | Single Zustand store: app status, settings, current analysis, tab, source panel, cross-view focus. | |
@@ -70,7 +71,7 @@ flowchart LR
 | `src/ui/DecisionsView.tsx`, `OnboardingView.tsx` | Decisions (list + detail: evidence, why, how it holds up, trade-offs) and Onboarding (checklist with local ticks, reading path, how to run, glossary). | M10 |
 | `src/ui/HeroGraph.tsx`, `illustrations.tsx` | The Home hero picture (a graph that assembles once; decorative, token colours) and the four empty-state illustrations (`Empty art="history" | "data" | "entries" | "findings"`). `Logo.tsx` is an amoeba: a blob body (`.logo-b`) and nucleus (`.logo-a`) that drift on hover and while `busy` (CSS, off under reduced motion; D50). `Graph.tsx` has `LARGE_GRAPH_NODES` (texture + hidden edges while panning, no opacity transition, light focus that outlines the neighbourhood and changes nothing else; D43, D47). `core/mapview.ts` caps a folder at `wideLimit` children plus one `kind: 'more'` node and exposes `visibleOf` (file → visible node). | D43, D47 |
 | `src/ui/help/` | The Home help manual (U4). `content.ts` is plain data: `SECTIONS`, `QUICK_START`, `ROUTES`, one `PAGES` entry per tab (shows / question / use / read / how sure / limits / controls / worked example), `TERMS`, `SHORTCUTS`, `LIMITS`, and `CONFIDENCE_HELP` (the one wording of the three confidence levels, also used by `ConfBadge` in `kit.tsx`). A worked example is a list of `Action`s by `data-testid` plus `checks`, replayed by `tests/e2e/u4-manual.spec.ts`. `HelpManual.tsx` renders it on Home: a section bar below 1100 px or a contents column with scroll-spy above, collapsible page entries (`<details>`), filterable terms, and `Schematics.tsx` (eight drawn SVG pictures from the tokens). `tests/unit/u4-manual.test.ts` keeps it in step with `TABS`, the UI's test ids and the thresholds in the code. | D42 |
-| `tests/` | `unit/` (Vitest, Node), `e2e/` (Playwright), `bench/`, `fixtures/` (6 planted-truth projects + `git-history` + `git-moves` ground truth), `git-fixture.ts` (builds the git-history and git-moves repos at test time, D28). | |
+| `tests/` | `unit/` (Vitest, Node), `e2e/` (Playwright), `bench/`, `fixtures/` (6 planted-truth projects + `git-history` + `git-moves` ground truth + `wrapped-*` invented GitHub users), `wrapped-mock.ts` (a pretend api.github.com; no test calls the real one), `git-fixture.ts` (builds the git-history and git-moves repos at test time, D28). | |
 
 ## Analysis model
 
