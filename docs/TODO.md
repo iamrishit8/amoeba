@@ -155,7 +155,7 @@ the busiest-week slide gets the drop.
 - [x] 2.3 `identity.ts`: seed, creature, world, palette
 - [x] 2.4 `story.ts`: slide choice, order and timeline
 - [x] 2.5 `score.ts`: genre, tempo, key, melody, drums, bass as notes
-- [ ] 2.6 Difference test: same input → identical output; 200 invented users → no two share a creature or melody, and any two
+- [x] 2.6 Difference test: same input → identical output; 200 invented users → no two share a creature or melody, and any two
       differ in at least 3 of palette, world, genre, key, tempo and slide order in ≥ 95% of pairs
 - [ ] 2.7 `wrapped` store in IndexedDB (DB version 2, migration test), reopen and delete
 

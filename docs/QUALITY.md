@@ -332,6 +332,16 @@ earlier milestones; re-reading a stored project's folder without picking it agai
 - English only. The Terms filter matches the term, its aliases and its definition as plain substrings (no stemming).
 - Tests after U4 (2026-11-20): 273 unit (+3 opt-in benches: l1-vs-l2, git-real, scale) and 52 e2e (+1 opt-in perf), all passing.
 
+## GitHub Wrapped, phase 2 (M13, 2026-12-30)
+
+`tests/unit/m13-difference.test.ts`, 200 invented users: no shared creature or melody; at least 95% of pairs differ in 3 or
+more of palette, world, genre, key, tempo and slide order; all 10 palettes, 6 worlds and 6 genres occur.
+
+Limitations:
+- Without a token the calendar is commits plus the first 100 pull request and 100 issue days of the year.
+- "Compared with last year" sets GitHub's raw counts (copies included) against raw counts; for a year in progress it
+  compares a part with a whole, and says so.
+
 ## GitHub Wrapped, phase 1 (M13, 2026-12-30)
 
 Checked once against the live API from Chromium (public demo account `octocat`, 2012): CORS and the rate-limit headers
