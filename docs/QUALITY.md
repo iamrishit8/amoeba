@@ -402,3 +402,24 @@ Limitations:
 - Commits are dated by the author's own offset, but GitHub's date filter decides which fall in the year: commits within
   hours of New Year may land on the other side.
 - Above 3,000 commits the day-by-day figures come from a sample.
+
+## Wrapped music (M13 4.4, 2026-12-30)
+
+Rendered offline in headless Chromium at 48 kHz from the `wrapped-busy` year, each genre at the middle of its tempo
+range (`node scripts/wrapped-audio.mjs <dir>`). Levels in dBFS; bands are shares of spectral energy.
+
+| Genre | Peak | RMS whole / intro / from the drop | < 150 Hz | 150 Hz–2 kHz | 2–6 kHz | > 6 kHz |
+|---|---|---|---|---|---|---|
+| Lo-fi | -1.2 | -16.0 / -25.9 / -15.2 | 29% | 70% | 0.5% | 1.0% |
+| Synthwave | -1.2 | -15.8 / -22.5 / -15.2 | 39% | 56% | 3.5% | 1.6% |
+| House | -1.2 | -16.1 / -26.8 / -15.2 | 64% | 33% | 1.4% | 1.4% |
+| Drum and bass | -1.2 | -16.2 / -20.7 / -15.5 | 27% | 70% | 2.4% | 1.5% |
+| Ambient | -1.2 | -16.1 / -23.7 / -15.3 | 18% | 81% | 0.4% | 0.8% |
+| Chiptune | -1.2 | -16.3 / -25.2 / -15.5 | 28% | 68% | 3.0% | 1.7% |
+
+- DC offset below 0.0001, first and last 5 ms silent, length equal to the story to the sample.
+- Offline render: 1 to 4 s for a 43–46 s story (main thread free: the work is on the audio thread). Firefox takes all
+  notes at the start and is likely slower; not measured.
+- A sparse year (`wrapped-nightowl`, 9 weeks with commits) has mostly rests in the melody, so bass and drums carry it:
+  up to 80% of the energy is below 150 Hz.
+- Nobody has listened yet (phase 8.2): these figures say the mix is sound, not that it is good.

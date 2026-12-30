@@ -178,7 +178,7 @@ the busiest-week slide gets the drop.
 - [x] 4.1 `synth.ts`: instruments and one mix chain with a limiter
 - [x] 4.2 Live playback in sync with the slides (the audio clock leads); pause, seek, mute (remembered), volume
 - [x] 4.3 Lo-fi, synthwave, house
-- [ ] 4.4 Drum and bass, ambient, chiptune
+- [x] 4.4 Drum and bass, ambient, chiptune
 - [ ] 4.5 Offline render of the same score for the video. Tests: not silent, no clipping, right length
 
 **Phase 5: images and video**

@@ -90,7 +90,7 @@ const LOFI: Sound = {
   duck: 0.35,
   swing: 0.3,
   echo: { beats: 0.75, feedback: 0.35 },
-  level: 1.06,
+  level: 1.14,
 };
 
 const SYNTHWAVE: Sound = {
@@ -105,7 +105,7 @@ const SYNTHWAVE: Sound = {
   duck: 0.45,
   echo: { beats: 0.75, feedback: 0.4 },
   room: 2.2,
-  level: 1.38,
+  level: 1.42,
 };
 
 const HOUSE: Sound = {
@@ -119,7 +119,52 @@ const HOUSE: Sound = {
   hat: {  level: 0.18, cutoff: 7500, decay: 0.09 },
   duck: 0.6,
   echo: { beats: 0.75, feedback: 0.3 },
+  level: 1.15,
+};
+
+const DNB: Sound = {
+  ...PLAIN,
+  // a fast, tight break over a slow, growling bass and long pads
+  lead: { wave: 'sawtooth', level: 0.121, cutoff: 3400, bite: 0.8, attack: 0.006, decay: 0.12, sustain: 0.4, release: 0.14, detune: 8, echo: 0.3, room: 0.25 },
+  chord: { wave: 'sawtooth', level: 0.077, cutoff: 1300, attack: 0.25, decay: 0.8, sustain: 0.7, release: 0.6, detune: 14, room: 0.45 },
+  bass: { wave: 'sawtooth', level: 0.128, cutoff: 320, bite: 1, attack: 0.02, decay: 0.4, sustain: 0.85, release: 0.1, detune: 24, sub: 0.75 },
+  kick: { level: 0.66, from: 165, to: 50, decay: 0.2 },
+  snare: { level: 0.44, tone: 205, noise: 2300, decay: 0.17 },
+  hat: { level: 0.12, cutoff: 8500, decay: 0.03 },
+  duck: 0.4,
+  echo: { beats: 1.5, feedback: 0.3 },
+  room: 1.8,
+  level: 1.21,
+};
+
+const AMBIENT: Sound = {
+  ...PLAIN,
+  // slow swells in a big room, hardly any beat
+  lead: { wave: 'triangle', level: 0.22, cutoff: 2600, attack: 0.09, decay: 0.6, sustain: 0.45, release: 1.1, echo: 0.5, room: 0.7 },
+  chord: { wave: 'sawtooth', level: 0.06, cutoff: 850, bite: 0.8, attack: 0.7, decay: 1.5, sustain: 0.8, release: 1.6, detune: 16, room: 0.6 },
+  bass: { wave: 'sine', level: 0.15, cutoff: 400, attack: 0.18, decay: 0.6, sustain: 0.85, release: 0.5, sub: 0.4 },
+  kick: { level: 0.3, from: 90, to: 44, decay: 0.4 },
+  snare: { level: 0.2, tone: 0, noise: 1200, decay: 0.3 },
+  hat: { level: 0.05, cutoff: 6500, decay: 0.25 },
+  duck: 0.12,
+  echo: { beats: 1.5, feedback: 0.45 },
+  room: 3.5,
   level: 1.12,
+};
+
+const CHIPTUNE: Sound = {
+  ...PLAIN,
+  // thin pulses, a triangle bass, noise drums, almost dry
+  lead: { wave: 'pulse', level: 0.11, cutoff: 9000, attack: 0.003, decay: 0.08, sustain: 0.7, release: 0.03, echo: 0.2 },
+  chord: { wave: 'square', level: 0.088, cutoff: 6000, attack: 0.003, decay: 0.1, sustain: 0.5, release: 0.03, echo: 0.1 },
+  bass: { wave: 'triangle', level: 0.188, cutoff: 5000, attack: 0.003, decay: 0.05, sustain: 0.9, release: 0.02, sub: 0 },
+  kick: { level: 0.62, from: 200, to: 50, decay: 0.14 },
+  snare: { level: 0.26, tone: 0, noise: 3200, decay: 0.09 },
+  hat: { level: 0.08, cutoff: 9500, decay: 0.025 },
+  duck: 0,
+  echo: { beats: 0.5, feedback: 0.2 },
+  room: 0.4,
+  level: 1.38,
 };
 
 export const GENRES: Genre[] = [
@@ -130,11 +175,11 @@ export const GENRES: Genre[] = [
   { id: 'house', name: 'House', bpm: [118, 128], fits: { night: 0.4, day: 0.9, early: 0.5, calm: 0.3, busy: 0.8 }, kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.',
     chords: '..x-..x-..x-..x-', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: HOUSE },
   { id: 'dnb', name: 'Drum and bass', bpm: [160, 172], fits: { night: 0.6, day: 0.6, early: 0.2, calm: 0, busy: 1 }, kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
-    chords: 'x---------------', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: PLAIN },
+    chords: 'x---------------', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: DNB },
   { id: 'ambient', name: 'Ambient', bpm: [72, 90], fits: { night: 0.7, day: 0.2, early: 0.9, calm: 1, busy: 0 }, kick: 'x...............', snare: '................', hat: '........x.......',
-    chords: 'x---------------', chordStyle: 'block', chordSize: 4, melodyStep: 1, sound: PLAIN },
+    chords: 'x---------------', chordStyle: 'block', chordSize: 4, melodyStep: 1, sound: AMBIENT },
   { id: 'chiptune', name: 'Chiptune', bpm: [130, 160], fits: { night: 0.2, day: 0.8, early: 0.8, calm: 0.2, busy: 0.9 }, kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx',
-    chords: 'x.x.x.x.x.x.x.x.', chordStyle: 'arp', chordSize: 3, melodyStep: 0.5, sound: PLAIN },
+    chords: 'x.x.x.x.x.x.x.x.', chordStyle: 'arp', chordSize: 3, melodyStep: 0.5, sound: CHIPTUNE },
 ];
 
 /** Semitones of each scale. Late nights take a minor one. */
