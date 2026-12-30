@@ -10,8 +10,8 @@ Statuses: `[ ]` open · `[~]` in progress · `[x]` done. Each milestone is done 
 **M12 is built and waiting for owner review** (2026-12-02; dev server at http://localhost:5173): rename (slice 0),
 robustness (1), scale + performance (2), browsers + deploy + README (3). Suites: 295 unit (+3 opt-in benches); 61 e2e
 (59 by default + the opt-in frame-time and screenshot specs), passing in Chromium, Firefox and WebKit (`BROWSERS=all`: 173 passed, 10 skipped).
-**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phases 1 to 6 done, phase 7 is next). It goes ahead of the follow-ups listed
-under M10, M12 and U2, and the backlog.
+**M13, GitHub Wrapped: phases 1 to 7 are done** (2026-12-31). **Phase 8, the owner's part, is what is left.** It goes ahead of the
+follow-ups listed under M10, M12 and U2, and the backlog.
 
 ---
 
@@ -36,7 +36,7 @@ under M10, M12 and U2, and the backlog.
 | M11 | ~~AI Q&A (bring-your-own key) + AI-enhanced summaries~~ | ❌ dropped 2026-12-01 (D45) |
 | M12 | Scale hardening, robustness tests, performance pass, polish + rename to **amoeba** | ✅ built 2026-12-02 (review pending) |
 | U2 | Visual redesign (warm palette, mono type, new diagrams) + rename to **imex** | ✅ 2026-11-19 |
-| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phases 1–6 of 8 done 2026-12-30 |
+| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phases 1–7 of 8 done 2026-12-31; phase 8 awaits the owner |
 
 ---
 
@@ -201,26 +201,11 @@ the busiest-week slide gets the drop.
 
 **Phase 7: token mode, built against mocks**
 
-Notes from phase 6, for whoever builds it:
-- `githubFetch` (`net/github.ts`) only sends anonymous GETs, and the `Fetch` type in `core/wrapped/types.ts` only carries
-  `signal`: both need a method, body and `Authorization` header (GraphQL is `POST https://api.github.com/graphql`; the
-  host, the allowlist and both DEPLOY.md policies already cover it). `credentials: 'omit'` stays.
-- `tests/wrapped-mock.ts` answers no `/graphql` yet. Without a real token its response shapes come from GitHub's schema
-  docs, not from a live check: say so, and compare in 8.3.
-- A bad or expired token needs its own `ProblemKind` and plain message; rate limits differ with a token (and GraphQL
-  counts points). `contributionsCollection` spans at most one year, and private detail is only visible for the token's
-  own login: say what happens for someone else's.
-- `Metrics` is what gets stored and everything is drawn from it, so private repository names and commit messages must be
-  removed or marked there (7.3), not at drawing time; the table and "Your story" card under the player show them too.
-  Bump `METRICS_VERSION` when the shape changes (older saved stories stop being listed).
-- Wording that says "public" or "anonymous" must change: the request line and countdown on the Wrapped page, the manual
-  entry and its Privacy items (`help/content.ts`), README, and the Home card.
-- The example (`core/wrapped/data/example.ts`) builds `WrappedData`; give it any new required field.
 - [x] 7.1 Token field (collapsed, optional). In memory only: never stored, logged, put in a URL or in an error message; tested
 - [x] 7.2 GraphQL data: exact calendar, reviews, language sizes, private contributions if the token allows them
 - [x] 7.3 Private repos: names hidden in story and exports by default ("a private project"), with a switch to show them;
       their commit messages never on a slide
-- [ ] 7.4 Bad, expired or too-narrow token messages; a short "how to make a read-only token" guide on the page
+- [x] 7.4 Bad, expired or too-narrow token messages; a short "how to make a read-only token" guide on the page
 
 **Phase 8: the owner's part** (nothing here blocks phases 1–7)
 - [ ] 8.1 Review the look: slides, worlds, palettes, personalities, wording. Defaults taken in phase 3, to confirm: the
@@ -232,7 +217,15 @@ Notes from phase 6, for whoever builds it:
 - [ ] 8.2 Review the sound: the six genres. One that is not good enough is dropped. Defaults taken in phase 4, to
   confirm: sound starts by itself where the browser allows it, else a "Tap for sound" button; volume 80%; with
   reduced motion sound is off until turned on (each time) and then plays while the slides stay still
-- [ ] 8.3 Create a read-only GitHub token, try it in the app, compare the numbers with the GitHub profile page
+- [ ] 8.3 Create a read-only GitHub token (the steps are on the page), try it in the app, compare with the GitHub profile
+  page. Token mode has only met a pretend GitHub, so check: the calendar total, active days and streak match the profile
+  (with "private contributions" on); reviews look right; private commits are counted and private repositories read "a
+  private project" until the switch; with a fine-grained token, no "may not read the calendar" notice; the steps of the
+  token guide match GitHub's screens and its three permissions are enough; an invented or deleted token says so; in the
+  network tab `Authorization` appears on api.github.com only and no request fails on a redirect; try another
+  person's username with your token. Delete the token afterwards. Defaults taken in phase 7, to confirm: the token is
+  kept until you leave the page (Forget token), the switch for private names is off each time and missing on reopened
+  stories, private language names and totals are shown, and "fix" commits count private ones
 - [ ] 8.4 Try it in real Safari and on a real phone; post one exported video to a real app; watch a whole story on an idle
   machine for stutter (3.8 measured on a busy one)
 - [ ] 8.5 Deployment: apply the new security policy on the host, if and where amoeba is hosted

@@ -71,7 +71,7 @@ Why each exception is there:
 - `'wasm-unsafe-eval'`: compiling the tree-sitter WASM grammars. Plain `'unsafe-eval'` is not needed.
 - `style-src 'unsafe-inline'`: React `style` attributes (layout sizes, chart positions) and Mermaid's generated SVG styles.
 - `img-src data: blob:`: the favicon and the PNG/SVG exports of graphs.
-- `connect-src https://api.github.com` (default only): the public profile, repositories and counts a Wrapped story is made
+- `connect-src https://api.github.com` (default only): the profile, repositories and counts (with the optional token, GraphQL too) a Wrapped story is made
   from. `https://avatars.githubusercontent.com` in `connect-src` and `img-src`: the profile picture.
 
 Also recommended: `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`,

@@ -344,11 +344,16 @@ Differences found:
 
 ## GitHub Wrapped, what it cannot tell (M13)
 
-- Public activity only, on default branches: private work, other branches and reviews are missing without a token, so
-  totals differ from the GitHub profile page. The calendar is rebuilt from commits, pull requests and issues.
+- Without a token: public activity only, on default branches. Private work and reviews are missing, so totals differ from
+  the GitHub profile page, and the calendar is rebuilt from commits, pull requests and issues.
+- With a token (built 2026-12-31, D60–D62): the queries validate against GitHub's published schema and the tests use a
+  pretend GitHub shaped after it. **Nothing has been tried with a real token** (8.3): what a fine-grained token may
+  read, private commits in search, redirects and point limits are assumptions until then.
+- A token reaches one owner's private repositories; `commitContributionsByRepository` lists at most 100 repositories and
+  language sizes are each repository's 10 largest. Commit messages and hours still come from default branches only.
 - Search counts a commit once per copy; fetched commits are de-duplicated (D54), but last year's figure cannot be.
 - Above 3,000 commits the habit slides use a sample. Anonymous rate limits can make a busy year wait.
-- Never run against a real account with a token, in real Safari or on a phone (phase 8).
+- Never run in real Safari or on a phone (phase 8).
 - The Home card adds 2.2 KB gzipped to the first load (JS and CSS); the story itself is loaded only at `#wrapped`.
 
 ## GitHub Wrapped, contrast of the story (M13 3.5, 2026-12-30)

@@ -17,6 +17,7 @@ import { deleteWrapped, listWrapped, loadWrapped, saveWrapped, type WrappedMeta 
 import { avatarSrc, githubFetch } from '../../net/github';
 import { Card, ConfBadge, Page } from '../kit';
 import Player from './Player';
+import TokenGuide from './TokenGuide';
 
 /** GitHub launched in 2008. In January the year just ended is the one people want. */
 const NOW = new Date();
@@ -270,9 +271,12 @@ export default function WrappedPage() {
       });
       if (run.current !== mine) return;
       finish();
+      if (result.stopped?.kind === 'bad-token') forgetToken();
       await show(result);
     } catch (err) {
       if (run.current !== mine) return;
+      // a refused token is not tried again
+      if (err instanceof WrappedError && err.kind === 'bad-token') forgetToken();
       setProblem(err instanceof WrappedError ? { kind: err.kind, message: err.message } : { kind: 'github', message: scrub(`Something went wrong: ${(err as Error).message}`, secret) });
       finish();
     }
@@ -295,7 +299,7 @@ export default function WrappedPage() {
   };
 
   return (
-    <Page title="GitHub Wrapped" intro="A year on GitHub, from public activity. Enter a username or a profile link.">
+    <Page title="GitHub Wrapped" intro="A year on GitHub. Enter a username or a profile link.">
       <Card>
         <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => void generate(e)} data-testid="wrapped-form">
           <label className="min-w-0 flex-1 basis-[240px]">
@@ -323,6 +327,7 @@ export default function WrappedPage() {
               It adds GitHub’s own calendar, reviews and private work the token can see. It stays in this page’s memory only: never saved, sent to <span className="mono">api.github.com</span> and nowhere else,
               and gone when you leave this page or reload.
             </p>
+            <TokenGuide />
           </details>
         </form>
         <p className="mt-4 text-[12.5px] muted" data-testid="wrapped-requests">

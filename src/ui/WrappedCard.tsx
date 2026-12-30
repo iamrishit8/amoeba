@@ -41,7 +41,7 @@ export function WrappedCard() {
           Open Wrapped <ArrowRight aria-hidden="true" size={15} />
         </a>
         <p className="wrapped-card-text mt-3 text-[12px]">
-          The one part of amoeba that goes online: it asks GitHub for public activity, only when you press Generate. Your projects stay here.
+          The one part of amoeba that goes online: it asks GitHub for your activity, only when you press Generate. Your projects stay here.
         </p>
       </div>
       <div className="wrapped-fan" aria-hidden="true">

@@ -144,7 +144,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
       if (res.status !== 403 && res.status !== 429) return res;
       const retryAfter = Number(res.headers.get('retry-after') ?? 0) * 1000;
       const said = ((await res.json().catch(() => ({}))) as { message?: string }).message ?? '';
-      if (!(remaining === '0' || retryAfter || /rate limit/i.test(said))) throw new WrappedError('github', `GitHub refused a request (status ${res.status}).`);
+      if (!(remaining === '0' || retryAfter || /rate limit/i.test(said))) throw new WrappedError('github', `GitHub refused a request (status ${res.status}).${token ? ' The token may not be allowed to read this: an organisation can refuse tokens, or require approving them first.' : ''}`);
       if (optional) return null;
       if (attempt >= RETRIES) throw new WrappedError('rate-limit', 'GitHub keeps refusing: the request limit is used up. Try again later.');
       limits.delete(bucket);

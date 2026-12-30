@@ -9,7 +9,8 @@ built the way it is. **Everything runs in your browser. Your code never leaves y
 One feature goes online: **GitHub Wrapped**, a year on GitHub as an animated story with its own music, saved as a video
 or a picture (open it from the home page; "See an example" needs no network). Only when you press *Generate*, your browser
 asks GitHub (`api.github.com` and `avatars.githubusercontent.com`, nothing else) for the public activity of the username
-you typed. Nothing from a project you analyse is ever sent, and there is no amoeba server.
+you typed. An optional read-only token adds GitHub's own calendar, reviews and private work: it stays in memory, is sent
+only to `api.github.com` and is never saved; private repository names are hidden unless you switch them on. Nothing from a project you analyse is ever sent, and there is no amoeba server.
 
 ![Orientation: summary, size, and a treemap of the codebase](docs/screenshots/orientation.png)
 

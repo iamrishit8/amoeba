@@ -145,3 +145,27 @@ test('private repositories are nameless unless switched on, and never saved by n
   expect(await page.locator('body').textContent()).not.toMatch(PRIVATE);
   expect(await everything(page)).not.toMatch(PRIVATE);
 });
+
+test('a refused token, a mistyped one and one too narrow each say so', async ({ page }) => {
+  const { outside } = await fakeGitHub(page, loadUser('private'), { token: { value: TOKEN, owner: 'fixture-noor' }, noGraphql: true });
+  await page.goto('/#wrapped');
+
+  await generate(page, 'fixture-noor', 'not a token!');
+  await expect(page.getByTestId('wrapped-error')).toContainText('does not look like a GitHub token');
+  expect(outside).toEqual([]);
+
+  const wrong = 'ghp_EXPIRED000000000000000000000';
+  await generate(page, 'fixture-noor', wrong);
+  await expect(page.getByTestId('wrapped-error')).toHaveAttribute('data-kind', 'bad-token');
+  await expect(page.getByTestId('wrapped-error')).toContainText('expired');
+  // not held on to, and not shown anywhere
+  await expect(page.getByTestId('wrapped-token-forget')).toHaveCount(0);
+  expect(await everything(page)).not.toContain(wrong);
+
+  await generate(page, 'fixture-noor', TOKEN);
+  await closeStory(page);
+  await expect(page.getByTestId('wrapped-notices')).toContainText('may not read the contribution calendar');
+
+  await page.getByTestId('wrapped-token-guide-toggle').click();
+  await expect(page.getByTestId('wrapped-token-guide')).toContainText('Read-only');
+});
