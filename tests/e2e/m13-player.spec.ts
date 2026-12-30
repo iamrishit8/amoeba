@@ -145,7 +145,8 @@ test('sound: on once allowed, muted and volume remembered, and the sound leads t
   const p = player(page);
   // whether this browser lets sound start by itself differs; either way the story is already running
   await expect(p).toHaveAttribute('data-playing', 'true');
-  if ((await p.getAttribute('data-sound')) === 'blocked') await page.getByTestId('wrapped-sound').click();
+  // the sound may still be starting: tap only if it really stays held back (a late tap would mute it)
+  await expect(p).toHaveAttribute('data-sound', 'on', { timeout: 3000 }).catch(() => page.getByTestId('wrapped-sound').click());
   await expect(p).toHaveAttribute('data-sound', 'on');
   await page.keyboard.press('ArrowRight');
   await expect(p).toHaveAttribute('data-slide', 'total');

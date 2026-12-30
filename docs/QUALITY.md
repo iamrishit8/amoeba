@@ -232,6 +232,16 @@ a folder onto the drop zone (`webkitGetAsEntry`) cannot be scripted in any engin
 earlier milestones; re-reading a stored project's folder without picking it again needs the File System Access API
 (Chromium-based browsers only), elsewhere the stored copy of the sources is used.
 
+Wrapped across the three engines (M13 6.3, 2026-12-30): every `m13-*` spec (story, keyboard and tap, live music,
+offline render, image cards, video) passes in Chromium, Firefox and WebKit, and at 390 px wide in light and dark.
+Differences found:
+- Firefox has no AAC encoder, so it writes the WebM fallback (VP9 + Opus). It is much slower at it: about 60 s for the
+  43 s story that Chromium and WebKit turn into MP4 in about 9 s (same machine, Playwright builds).
+- Firefox cannot pause an `OfflineAudioContext`; `render.ts` then schedules the whole score at once. The one test that
+  stops music in the middle of an offline render checks only the entry there.
+- Where no video encoder exists the save screen says so and offers the pictures (tested by removing the encoders).
+- Not covered: real Safari and a real phone (phase 8).
+
 ### Git (M9)
 - Commit walk is capped (`maxGitCommits`, default 500, most recent first); at most 10 snapshots (4 on projects with
   more than 4000 files), each up to 40 MB of code. Snapshots use L1 (heuristic) parsing only, so module edges in
@@ -434,4 +444,8 @@ Dev Mac, Chrome, invented users, 1080×1920 at 30 fps, MP4 (H.264 High + AAC-LC 
 | night owl (`fixture-nox`) | 43.11 s | 20.1 MB | 9.8 s |
 
 Cards are 0.16 to 0.33 MB PNG. A decoded video frame differs from `drawFrame` at the same time by under 2 of 255 on
-average. Not yet tried: a phone, Firefox and Safari (phase 6.3), and a low-end machine.
+average. Not yet tried: a phone, real Safari, and a low-end machine (Firefox and WebKit: § Browsers).
+
+The service worker precaches the export worker chunk (322 kB, mostly the video writer) with everything else, so a video
+can be saved offline. It is about 1% of the precache (the build is about 39 MB, mostly grammars and typings) and is kept
+on purpose; the page itself still loads it only on export.

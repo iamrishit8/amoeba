@@ -42,7 +42,6 @@ test('nothing is requested before Generate, then only GitHub, and the numbers ar
 
   await page.goto('/');
   await expect(page.getByTestId('privacy-pill')).toContainText('100% local');
-  await expect(page.getByTestId('home')).not.toContainText('Wrapped'); // no link until phase 6
   await page.goto('/#wrapped');
   await expect(page.getByTestId('privacy-pill')).toContainText('asks GitHub');
   await expect(page.getByTestId('wrapped-requests')).toContainText('api.github.com');
@@ -187,4 +186,18 @@ test('the example plays with no request at all, also offline, and is not saved',
   await expect(page.getByTestId('wrapped-saved')).toHaveCount(0);
   expect(outside).toEqual([]);
   await page.context().setOffline(false);
+});
+
+test('at phone width, light and dark, nothing runs off the side and the story fills the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#wrapped');
+  for (let theme = 0; theme < 2; theme++) {
+    await page.getByTestId('theme-toggle').click();
+    await page.getByTestId('wrapped-see-example').click();
+    await expect(page.getByTestId('wrapped-canvas')).toHaveAttribute('data-frames', /\d/);
+    expect((await page.getByTestId('wrapped-canvas').boundingBox())!.width).toBe(390);
+    await expect(page.getByTestId('wrapped-close')).toBeInViewport();
+    await closeStory(page);
+    expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('main')!.scrollWidth))).toBeLessThanOrEqual(390);
+  }
 });
