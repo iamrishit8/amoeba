@@ -1,13 +1,17 @@
 // The story player: full window, a 9:16 stage, one progress segment per slide. The canvas is drawn by `drawFrame`
-// from the time on a clock (core/wrapped/clock.ts); this file only decides what that time is and handles input.
-import { ChevronLeft, ChevronRight, Maximize, Pause, Play, RotateCcw, X } from 'lucide-react';
+// from the time on a clock (core/wrapped/clock.ts); this file only decides what that time is and handles input. The
+// words on the canvas are mirrored for screen readers and listed on request (D52). With reduced motion the clock
+// never runs: each slide is shown finished and is advanced by hand.
+import { ChevronLeft, ChevronRight, List, Maximize, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Wrapped } from '../../core/wrapped/build';
 import { createClock, type Clock } from '../../core/wrapped/clock';
+import { slideText } from '../../core/wrapped/content';
 import { STAGE, TONES } from '../../core/wrapped/data/look';
 import { drawFrame, settledTime, slideIndexAt } from '../../core/wrapped/draw/frame';
 import { toneOf } from '../../core/wrapped/draw/scene';
 import { loadAvatar } from '../../net/github';
+import { reducedMotion } from '../motion';
 
 /** A press held at least this long pauses; a shorter one is a tap. */
 const HOLD_MS = 250;
@@ -38,7 +42,9 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
   const press = useRef<{ at: number; wasPlaying: boolean; timer: number } | null>(null);
   const [ready, setReady] = useState(false);
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const [still] = useState(reducedMotion);
+  const [list, setList] = useState(false);
+  const [playing, setPlaying] = useState(!still);
   const [ended, setEnded] = useState(false);
   // nothing makes a sound until phase 4; the choice is already kept
   const [muted, setMuted] = useState(() => localStorage.getItem(MUTE_KEY) === '1');
@@ -68,6 +74,7 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
 
   const sync = () => setPlaying(clock.current.playing());
   const play = () => {
+    if (still) return;
     clock.current.play();
     sync();
   };
@@ -86,7 +93,7 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     }
     const wasEnded = clock.current.time() >= w.story.seconds;
     clock.current.seek(slides[Math.max(0, i)].start);
-    if (wasEnded) clock.current.play();
+    if (wasEnded && !still) clock.current.play();
     sync();
   };
   const step = (by: number) => goTo(slideIndexAt(w, clock.current.time()) + by);
@@ -103,8 +110,8 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     const stats = { frames: 0, total: 0, worst: 0 };
     let drawn = '';
     let frame = 0;
-    clock.current.play();
-    setPlaying(true);
+    if (!still) clock.current.play();
+    setPlaying(clock.current.playing());
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const t = clock.current.time();
@@ -116,13 +123,15 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       setIndex(i);
       setEnded(t >= w.story.seconds);
       bars.current.forEach((bar, n) => {
-        if (bar) bar.style.transform = `scaleX(${n < i ? 1 : n > i ? 0 : Math.min(1, (t - slides[i].start) / slides[i].duration)})`;
+        if (!bar) return;
+        const part = still ? 1 : Math.min(1, (t - slides[i].start) / slides[i].duration);
+        bar.style.transform = `scaleX(${n < i ? 1 : n > i ? 0 : part})`;
       });
       const box = stage.current!.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const width = Math.round(box.width * dpr);
       const height = Math.round(box.height * dpr);
-      const key = `${t} ${width} ${height}`;
+      const key = `${still ? i : t} ${width} ${height}`;
       if (key === drawn || !width) return;
       drawn = key;
       const c = canvas.current!;
@@ -132,7 +141,7 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       }
       const began = performance.now();
       ctx.setTransform(width / STAGE.width, 0, 0, height / STAGE.height, 0, 0);
-      drawFrame(ctx, w, t, { avatar: avatar.current ?? undefined });
+      drawFrame(ctx, w, t, { avatar: avatar.current ?? undefined, still });
       const took = performance.now() - began;
       stats.frames++;
       stats.total += took;
@@ -149,7 +158,7 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', hidden);
     };
-  }, [ready, w]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, w, still]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -160,7 +169,17 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     setMuted(!muted);
   };
 
+  const openList = () => {
+    pause();
+    setList(true);
+  };
+  const closeList = () => {
+    setList(false);
+    dialog.current?.focus();
+  };
+
   const onKey = (e: KeyboardEvent) => {
+    if (list) return;
     const onButton = e.target instanceof HTMLButtonElement;
     if (e.key === 'ArrowRight') step(1);
     else if (e.key === 'ArrowLeft') step(ended ? 0 : -1);
@@ -207,7 +226,8 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       aria-label={`GitHub Wrapped ${w.metrics.year} for ${w.metrics.login}`}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (list) closeList();
+        else onClose();
       }}
       onKeyDown={onKey}
       data-testid="wrapped-player"
@@ -216,7 +236,11 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       data-playing={playing}
       data-ended={ended}
       data-muted={muted}
+      data-still={still}
     >
+      <div className="sr-only" aria-live="polite" data-testid="wrapped-mirror">
+        {slideText(w, slides[index].id).map((line, i) => <p key={i}>{line}</p>)}
+      </div>
       <button type="button" className="wrapped-arrow" style={{ left: 12 }} onClick={() => step(ended ? 0 : -1)} aria-label="Previous slide" data-testid="wrapped-prev">
         <ChevronLeft aria-hidden="true" size={22} />
       </button>
@@ -241,8 +265,13 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
             ))}
           </div>
           <div className="pointer-events-auto mt-1 flex justify-end gap-0.5">
-            <button type="button" className="wrapped-control" onClick={toggle} disabled={ended} aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (space)' : 'Play (space)'} data-testid="wrapped-play-pause">
-              {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
+            {!still && (
+              <button type="button" className="wrapped-control" onClick={toggle} disabled={ended} aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (space)' : 'Play (space)'} data-testid="wrapped-play-pause">
+                {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
+              </button>
+            )}
+            <button type="button" className="wrapped-control" onClick={openList} aria-label="View as a list" title="View as a list" data-testid="wrapped-list-toggle">
+              <List aria-hidden="true" size={16} />
             </button>
             {document.fullscreenEnabled && (
               <button type="button" className="wrapped-control" onClick={fullscreen} aria-label="Full screen" title="Full screen (F)" data-testid="wrapped-fullscreen">
@@ -268,6 +297,27 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       <button type="button" className="wrapped-arrow" style={{ right: 12 }} onClick={() => step(1)} aria-label="Next slide" data-testid="wrapped-next">
         <ChevronRight aria-hidden="true" size={22} />
       </button>
+      {list && (
+        <div className="wrapped-list" data-testid="wrapped-list">
+          <div className="mx-auto w-full max-w-[560px] px-5 py-6">
+            <button type="button" className="wrapped-pill" onClick={closeList} autoFocus data-testid="wrapped-list-close">
+              Back to the story
+            </button>
+            <h2 className="mt-6 text-[24px] font-semibold">{w.metrics.name ?? w.metrics.login}, {w.metrics.year}</h2>
+            <ol className="mt-4 space-y-5">
+              {slides.map((s) => {
+                const [title, ...rest] = slideText(w, s.id);
+                return (
+                  <li key={s.id} data-testid="wrapped-list-item">
+                    <h3 className="text-[16px] font-semibold">{title}</h3>
+                    {rest.map((line, i) => <p key={i} className="text-[14px] [overflow-wrap:anywhere]">{line}</p>)}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      )}
     </dialog>
   );
 }

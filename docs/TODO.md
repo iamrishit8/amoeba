@@ -168,7 +168,7 @@ the busiest-week slide gets the drop.
 - [x] 3.4 The other five worlds
 - [x] 3.5 The other nine palettes, contrast-checked
 - [x] 3.6 `Player.tsx`: timeline, progress bar, tap / keyboard / hold, resize, full screen, desktop framing
-- [ ] 3.7 Accessibility: slide text mirrored in the DOM, "view as list", still slides under reduced motion, no flashing above
+- [x] 3.7 Accessibility: slide text mirrored in the DOM, "view as list", still slides under reduced motion, no flashing above
       3 per second
 - [ ] 3.8 Frame budget: 60 fps on the dev Mac, worst frame under 33 ms, numbers in QUALITY.md. E2E: play to the end, keyboard,
       reduced motion, very long and non-Latin names

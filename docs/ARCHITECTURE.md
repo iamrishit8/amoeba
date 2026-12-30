@@ -176,4 +176,6 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - `core/wrapped/clock.ts`: the player only ever asks a `Clock` (`time`, `playing`, `play`, `pause`, `seek`) what
   time it is. Phase 4 replaces `createClock` with a clock over `AudioContext.currentTime`; nothing else changes.
 - The avatar is loaded by `loadAvatar` in `net/github.ts`, CORS-clean so the canvas can be exported (phase 5).
+- `slideText` fills a polite live region for the current slide and the "view as list" panel. With reduced motion the
+  clock never runs: `drawFrame` gets `still`, and slides are advanced by hand.
 - Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses.

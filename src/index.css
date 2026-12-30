@@ -296,6 +296,8 @@ svg [tabindex]:focus:not(:focus-visible) { outline: none; }
 /* covers the card's footer only */
 .wrapped-end { position: absolute; inset: auto 0 0; height: 10.5%; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--w-bg); }
 .wrapped-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 999px; background: var(--w-ink); color: var(--w-bg); font: 600 14px var(--font-sans); }
+.wrapped-list { position: absolute; inset: 0; overflow: auto; background: var(--w-ground); color: var(--w-ground-ink); }
+.wrapped-list .wrapped-pill { background: var(--w-ground-ink); color: var(--w-ground); }
 .wrapped-pill-quiet { background: transparent; color: var(--w-ink); border: 1px solid color-mix(in srgb, var(--w-ink) 40%, transparent); }
 @media (min-width: 640px) {
   .wrapped-player { background: var(--w-ground); --w-frame: 56px; }

@@ -346,6 +346,12 @@ sixteen slides (invented user "busy"), two moments each.
 Changes: the background is painted back over the scenery (`VEIL`: 22% on `bg`, 55% on accent slides, where the scenery
 is the colour of the words), Constellation stars are fainter, and the footer and footnote type grew (26–30 → 34–40 units).
 
+## GitHub Wrapped, flashing (M13 3.7, 2026-12-30)
+
+`node scripts/wrapped-sheets.mjs <dir> flash` plays each invented user's story at 30 fps and counts, per area of the
+frame, brightness changes of 0.1 or more and back (WCAG 2.3.1). Worst second over a quarter of the frame: 1 (limit 3),
+from the circle that opens at a slide change. Tapping through faster than that is the viewer's own doing.
+
 ## GitHub Wrapped, phase 2 (M13, 2026-12-30)
 
 `tests/unit/m13-difference.test.ts`, 200 invented users: no shared creature or melody; at least 95% of pairs differ in 3 or

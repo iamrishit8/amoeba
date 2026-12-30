@@ -74,3 +74,46 @@ test('tap moves, holding pauses, the end card replays', async ({ page }) => {
   await expect(p).toHaveAttribute('data-index', '0');
   await expect(p).toHaveAttribute('data-ended', 'false');
 });
+
+test('the words of each slide are in the page, and can be read as a list', async ({ page }) => {
+  await open(page, loadUser('busy'));
+  const mirror = page.getByTestId('wrapped-mirror');
+  await expect(mirror).toContainText('Your year in code');
+  await expect(mirror).toContainText('Mira Vance');
+  await page.keyboard.press('ArrowRight');
+  await expect(mirror).toContainText('147 contributions');
+
+  await page.getByTestId('wrapped-list-toggle').click();
+  await expect(player(page)).toHaveAttribute('data-playing', 'false');
+  await expect(page.getByTestId('wrapped-list-item')).toHaveCount(await slideCount(page));
+  await expect(page.getByTestId('wrapped-list')).toContainText('This year you were');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('wrapped-list')).toHaveCount(0);
+  await expect(player(page)).toBeVisible();
+});
+
+test('reduced motion: finished slides that stay until moved on by hand', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, loadUser('nightowl'));
+  const p = player(page);
+  const canvas = page.getByTestId('wrapped-canvas');
+  await expect(p).toHaveAttribute('data-still', 'true');
+  await expect(p).toHaveAttribute('data-playing', 'false');
+  await expect(page.getByTestId('wrapped-play-pause')).toHaveCount(0);
+  const first = await canvas.screenshot();
+  await page.waitForTimeout(1200);
+  expect((await canvas.screenshot()).equals(first)).toBe(true);
+  await page.keyboard.press('Space');
+  await expect(p).toHaveAttribute('data-playing', 'false');
+
+  const count = await slideCount(page);
+  for (let i = 1; i < count; i++) {
+    await page.keyboard.press('ArrowRight');
+    await expect(p).toHaveAttribute('data-index', String(i));
+  }
+  await page.keyboard.press('ArrowRight');
+  await expect(p).toHaveAttribute('data-ended', 'true');
+  await page.getByTestId('wrapped-replay').click();
+  await expect(p).toHaveAttribute('data-index', '0');
+  await expect(p).toHaveAttribute('data-playing', 'false');
+});

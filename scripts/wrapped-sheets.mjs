@@ -1,5 +1,6 @@
 // Dev only: draws Wrapped slides from the invented users into PNG contact sheets, to look at them.
 //   node scripts/wrapped-sheets.mjs <out-dir> [sheet…]     sheets: slides, edge, worlds, palettes, motion (default: all)
+// `flash` (only when named) plays each story and counts flashes a second.
 // `contrast` (only when named) prints, for every palette × world × slide, the text that is hardest to read.
 // Needs no running server and makes no request to GitHub (tests/wrapped-mock.ts answers).
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -154,6 +155,49 @@ const sheets = await page.evaluate(
         const list = lowest[kind].sort((p, q) => p.ratio - q.ratio);
         console.log(`${kind}: ${list.length} checked, ${list.filter((f) => f.ratio < floor).length} under ${floor}`);
         for (const f of list.slice(0, 12)) console.log(`  ${f.ratio.toFixed(2)} ${f.where} "${f.text}"`);
+      }
+    }
+    if (wanted.includes('flash')) {
+      // WCAG 2.3.1: no more than three flashes (a brightness change of 0.1 or more and back) in any second. Each
+      // whole story is played at 30 frames a second on a coarse grid; reported is the worst second of its worst frame area.
+      const canvas = document.createElement('canvas');
+      canvas.width = 18;
+      canvas.height = 32;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      for (const [name, m] of Object.entries(metrics)) {
+        const w = buildWrapped(m);
+        const series = [];
+        for (let f = 0; f < w.story.seconds * 30; f++) {
+          ctx.setTransform(1 / 60, 0, 0, 1 / 60, 0, 0);
+          drawFrame(ctx, w, f / 30);
+          const d = ctx.getImageData(0, 0, 18, 32).data;
+          series.push(Array.from({ length: 576 }, (_, i) => 0.2126 * lin(d[i * 4]) + 0.7152 * lin(d[i * 4 + 1]) + 0.0722 * lin(d[i * 4 + 2])));
+        }
+        // the frames at which each cell's brightness turns, having moved 0.1 or more since the last turn
+        const turns = Array.from({ length: 576 }, (_, c) => {
+          const at = [];
+          let low = series[0][c];
+          let high = low;
+          let rising = 0;
+          series.forEach((frame, f) => {
+            const v = frame[c];
+            low = Math.min(low, v);
+            high = Math.max(high, v);
+            if (rising <= 0 && v - low >= 0.1) [rising, high] = [1, v, at.push(f)];
+            else if (rising >= 0 && high - v >= 0.1) [rising, low] = [-1, v, at.push(f)];
+            if (rising === 1) low = v;
+            if (rising === -1) high = v;
+          });
+          return at;
+        });
+        let worst = 0;
+        for (let f = 0; f < series.length; f += 3) {
+          const flashes = turns.map((at) => Math.floor(at.filter((t) => t >= f && t < f + 30).length / 2)).sort((a, b) => b - a);
+          // the count reached by at least a quarter of the frame
+          worst = Math.max(worst, flashes[143]);
+        }
+        console.log(`flash ${name}: ${worst} a second at most over a quarter of the frame (limit 3)`);
       }
     }
     if (want('motion')) {
