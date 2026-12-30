@@ -1,0 +1,15 @@
+{
+  "profile": {"login": "fixture-nox", "name": "Nox Ferreira", "type": "User", "created_at": "2019-04-02T10:00:00Z", "followers": 12, "avatar_url": "https://avatars.githubusercontent.com/u/900001161?v=4"},
+  "repos": [
+    {"full_name": "fixture-nox/moonlight", "language": "C++", "stargazers_count": 3, "created_at": "2025-01-05T01:00:00Z", "fork": false},
+    {"full_name": "fixture-nox/starmap", "language": "Python", "stargazers_count": 15, "created_at": "2022-03-01T09:00:00Z", "fork": false}
+  ],
+  "commits": [
+    {"repo": "fixture-nox/moonlight", "date": "2025-02-01", "days": 40, "perDay": 2, "time": "02:00", "offset": "-03:00", "message": "fix the fix"},
+    {"repo": "fixture-nox/starmap", "date": "2025-08-01", "days": 10, "perDay": 3, "time": "23:30", "offset": "-03:00", "message": "late tweak"}
+  ],
+  "pulls": [
+    {"repo": "fixture-nox/starmap", "created": "2025-08-03", "merged": "2025-08-03", "count": 2}
+  ],
+  "issues": []
+}

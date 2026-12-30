@@ -1,0 +1,26 @@
+{
+  "profile": {"login": "fixture-mira", "name": "Mira Vance", "type": "User", "created_at": "2019-04-02T10:00:00Z", "followers": 87, "avatar_url": "https://avatars.githubusercontent.com/u/900001245?v=4"},
+  "repos": [
+    {"full_name": "fixture-mira/tidepool", "language": "TypeScript", "stargazers_count": 41, "created_at": "2025-02-10T09:00:00Z", "fork": false},
+    {"full_name": "fixture-mira/ledger", "language": "Go", "stargazers_count": 7, "created_at": "2022-03-01T09:00:00Z", "fork": false},
+    {"full_name": "fixture-mira/dotfiles", "language": "Shell", "stargazers_count": 1, "created_at": "2022-03-01T09:00:00Z", "fork": false},
+    {"full_name": "northwind-labs/compass", "language": "Rust", "stargazers_count": 900, "created_at": "2022-03-01T09:00:00Z", "fork": false}
+  ],
+  "commits": [
+    {"repo": "fixture-mira/tidepool", "date": "2025-03-03", "days": 20, "perDay": 4, "time": "10:00", "offset": "+05:30", "message": "feat: add tide chart"},
+    {"repo": "fixture-mira/ledger", "date": "2025-06-02", "days": 10, "perDay": 3, "time": "15:00", "offset": "+05:30", "message": "fix: rounding error", "alsoIn": ["someone-else/ledger-copy"]},
+    {"repo": "fixture-mira/dotfiles", "date": "2025-09-01", "days": 5, "perDay": 1, "time": "22:30", "offset": "+05:30", "message": "wip"},
+    {"repo": "northwind-labs/compass", "date": "2025-11-10", "days": 6, "perDay": 2, "time": "18:00", "offset": "Z", "message": "docs: clarify setup"},
+    {"repo": "fixture-mira/tidepool", "date": "2025-12-01", "days": 3, "perDay": 1, "time": "09:15", "offset": "+05:30", "message": "Merge branch main", "merge": true},
+    {"repo": "fixture-mira/ledger", "date": "2024-05-06", "days": 25, "perDay": 2, "time": "11:00", "offset": "+05:30", "message": "chore: tidy"}
+  ],
+  "pulls": [
+    {"repo": "fixture-mira/tidepool", "created": "2025-03-10", "merged": "2025-03-11", "count": 9},
+    {"repo": "northwind-labs/compass", "created": "2025-11-12", "merged": null, "count": 2},
+    {"repo": "fixture-mira/ledger", "created": "2024-05-10", "merged": "2024-05-12", "count": 4}
+  ],
+  "issues": [
+    {"created": "2025-04-01", "count": 6},
+    {"created": "2024-04-01", "count": 2}
+  ]
+}

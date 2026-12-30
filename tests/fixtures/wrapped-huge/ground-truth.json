@@ -1,0 +1,30 @@
+{
+  "login": "fixture-rafe",
+  "year": 2025,
+  "commits": 3285,
+  "mergeCommits": 0,
+  "prsOpened": 300,
+  "prsMerged": 300,
+  "issues": 0,
+  "previous": {
+    "commits": 0,
+    "prsOpened": 0,
+    "prsMerged": 0,
+    "issues": 0
+  },
+  "monthly": [
+    279,
+    252,
+    279,
+    270,
+    279,
+    270,
+    279,
+    279,
+    270,
+    279,
+    270,
+    279
+  ],
+  "sampled": true
+}

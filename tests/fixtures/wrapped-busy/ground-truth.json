@@ -1,0 +1,39 @@
+{
+  "login": "fixture-mira",
+  "year": 2025,
+  "commits": 130,
+  "mergeCommits": 3,
+  "prsOpened": 11,
+  "prsMerged": 9,
+  "issues": 6,
+  "previous": {
+    "commits": 50,
+    "prsOpened": 4,
+    "prsMerged": 4,
+    "issues": 2
+  },
+  "topRepos": [
+    [
+      "fixture-mira/tidepool",
+      83
+    ],
+    [
+      "fixture-mira/ledger",
+      30
+    ],
+    [
+      "northwind-labs/compass",
+      12
+    ],
+    [
+      "fixture-mira/dotfiles",
+      5
+    ]
+  ],
+  "activeDays": 44,
+  "longestStreak": 20,
+  "busiestMonth": 3,
+  "othersRepos": 1,
+  "newRepos": 1,
+  "sampled": false
+}

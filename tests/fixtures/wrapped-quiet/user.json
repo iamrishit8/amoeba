@@ -1,0 +1,16 @@
+{
+  "profile": {"login": "fixture-tobias", "name": null, "type": "User", "created_at": "2019-04-02T10:00:00Z", "followers": 1, "avatar_url": "https://avatars.githubusercontent.com/u/900001462?v=4"},
+  "repos": [
+    {"full_name": "fixture-tobias/notes", "language": null, "stargazers_count": 0, "created_at": "2022-03-01T09:00:00Z", "fork": false},
+    {"full_name": "fixture-tobias/recipes", "language": "Python", "stargazers_count": 0, "created_at": "2022-03-01T09:00:00Z", "fork": false}
+  ],
+  "commits": [
+    {"repo": "fixture-tobias/notes", "date": "2025-01-15", "days": 1, "perDay": 1, "time": "12:00", "offset": "+01:00", "message": "Update README"},
+    {"repo": "fixture-tobias/notes", "date": "2025-07-20", "days": 2, "perDay": 1, "time": "13:00", "offset": "+01:00", "message": "add note"},
+    {"repo": "fixture-tobias/recipes", "date": "2025-10-05", "days": 1, "perDay": 2, "time": "19:00", "offset": "+01:00", "message": "soup"}
+  ],
+  "pulls": [],
+  "issues": [
+    {"created": "2025-02-02", "count": 1}
+  ]
+}

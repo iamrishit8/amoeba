@@ -1,0 +1,31 @@
+{
+  "login": "fixture-tobias",
+  "year": 2025,
+  "commits": 5,
+  "mergeCommits": 0,
+  "prsOpened": 0,
+  "prsMerged": 0,
+  "issues": 1,
+  "previous": {
+    "commits": 0,
+    "prsOpened": 0,
+    "prsMerged": 0,
+    "issues": 0
+  },
+  "topRepos": [
+    [
+      "fixture-tobias/notes",
+      3
+    ],
+    [
+      "fixture-tobias/recipes",
+      2
+    ]
+  ],
+  "activeDays": 4,
+  "longestStreak": 2,
+  "busiestMonth": 7,
+  "othersRepos": 0,
+  "newRepos": 0,
+  "sampled": false
+}

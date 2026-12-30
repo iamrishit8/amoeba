@@ -1,0 +1,31 @@
+{
+  "login": "fixture-nox",
+  "year": 2025,
+  "commits": 110,
+  "mergeCommits": 0,
+  "prsOpened": 2,
+  "prsMerged": 2,
+  "issues": 0,
+  "previous": {
+    "commits": 0,
+    "prsOpened": 0,
+    "prsMerged": 0,
+    "issues": 0
+  },
+  "topRepos": [
+    [
+      "fixture-nox/moonlight",
+      80
+    ],
+    [
+      "fixture-nox/starmap",
+      30
+    ]
+  ],
+  "activeDays": 50,
+  "longestStreak": 40,
+  "busiestMonth": 2,
+  "othersRepos": 0,
+  "newRepos": 1,
+  "sampled": false
+}

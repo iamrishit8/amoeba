@@ -134,7 +134,7 @@ the busiest-week slide gets the drop.
 - Until 6.4 the page is reachable only by its address (`#wrapped`), with no link on Home: `main` never shows a half-built feature.
 
 **Phase 1: data, public only**
-- [ ] 1.1 Invented GitHub users as fixtures with `ground-truth.json`: busy, quiet, night owl, one repo, empty year, 3,000+ commits
+- [x] 1.1 Invented GitHub users as fixtures with `ground-truth.json`: busy, quiet, night owl, one repo, empty year, 3,000+ commits
 - [ ] 1.2 `input.ts`: `name`, `@name`, `github.com/name`, full URLs; clear errors for repo links, organisations, invalid names
 - [ ] 1.3 `src/net/github.ts` (the only door out) + a guard test that no other file calls another origin
 - [ ] 1.4 `github.ts`: profile, repos, commits in date windows, PR / merged / issue counts, last year's totals

@@ -1,0 +1,27 @@
+{
+  "login": "fixture-pell",
+  "year": 2025,
+  "commits": 30,
+  "mergeCommits": 0,
+  "prsOpened": 0,
+  "prsMerged": 0,
+  "issues": 0,
+  "previous": {
+    "commits": 0,
+    "prsOpened": 0,
+    "prsMerged": 0,
+    "issues": 0
+  },
+  "topRepos": [
+    [
+      "fixture-pell/thread",
+      30
+    ]
+  ],
+  "activeDays": 30,
+  "longestStreak": 30,
+  "busiestMonth": 4,
+  "othersRepos": 0,
+  "newRepos": 0,
+  "sampled": false
+}

@@ -1,0 +1,22 @@
+{
+  "login": "fixture-ines",
+  "year": 2025,
+  "commits": 0,
+  "mergeCommits": 0,
+  "prsOpened": 0,
+  "prsMerged": 0,
+  "issues": 0,
+  "previous": {
+    "commits": 0,
+    "prsOpened": 0,
+    "prsMerged": 0,
+    "issues": 0
+  },
+  "topRepos": [],
+  "activeDays": 0,
+  "longestStreak": 0,
+  "busiestMonth": null,
+  "othersRepos": 0,
+  "newRepos": 0,
+  "sampled": false
+}

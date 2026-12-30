@@ -1,0 +1,11 @@
+{
+  "profile": {"login": "fixture-pell", "name": "Pell", "type": "User", "created_at": "2019-04-02T10:00:00Z", "followers": 12, "avatar_url": "https://avatars.githubusercontent.com/u/900001249?v=4"},
+  "repos": [
+    {"full_name": "fixture-pell/thread", "language": "Ruby", "stargazers_count": 2, "created_at": "2022-03-01T09:00:00Z", "fork": false}
+  ],
+  "commits": [
+    {"repo": "fixture-pell/thread", "date": "2025-04-07", "days": 30, "perDay": 1, "time": "08:45", "offset": "+09:00", "message": "step {n}"}
+  ],
+  "pulls": [],
+  "issues": []
+}
