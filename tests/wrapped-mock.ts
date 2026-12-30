@@ -137,11 +137,14 @@ export function mockGitHub(user: FixtureUser, opts: MockOptions = {}) {
         const hit = commits.filter((c) => inRange(c.commit.author.date));
         return json(200, { total_count: hit.length, incomplete_results: false, items: slice(hit) });
       }
-      let total = 0;
-      if (q.includes('type:issue')) total = user.issues.reduce((s, i) => s + (inRange(i.created) ? i.count : 0), 0);
-      else if (q.includes('is:merged')) total = user.pulls.reduce((s, p) => s + (p.merged && inRange(p.merged) ? p.count : 0), 0);
-      else total = user.pulls.reduce((s, p) => s + (inRange(p.created) ? p.count : 0), 0);
-      return json(200, { total_count: total, incomplete_results: false, items: [] });
+      const found: { created_at: string }[] = [];
+      const add = (date: string, count: number) => {
+        for (let i = 0; i < count; i++) found.push({ created_at: `${date}T12:00:00Z` });
+      };
+      if (q.includes('type:issue')) for (const i of user.issues) add(i.created, inRange(i.created) ? i.count : 0);
+      else if (q.includes('is:merged')) for (const p of user.pulls) add(p.created, p.merged && inRange(p.merged) ? p.count : 0);
+      else for (const p of user.pulls) add(p.created, inRange(p.created) ? p.count : 0);
+      return json(200, { total_count: found.length, incomplete_results: false, items: slice(found) });
     }
     return json(404, { message: 'Not Found' });
   };

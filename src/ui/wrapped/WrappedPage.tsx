@@ -1,9 +1,10 @@
 // GitHub Wrapped (M13): the one page that goes online (D51). Form, what will be requested, progress in plain words,
 // and for now a plain table of the year's numbers. Nothing is sent before Generate, and nothing is stored.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { fetchYear } from '../../core/wrapped/github';
 import { parseLogin } from '../../core/wrapped/input';
-import { isQuiet, summarise } from '../../core/wrapped/summary';
+import { computeMetrics } from '../../core/wrapped/metrics';
+import { summarise } from '../../core/wrapped/summary';
 import { WrappedError, type ProblemKind, type Progress, type WrappedData } from '../../core/wrapped/types';
 import { avatarSrc, githubFetch } from '../../net/github';
 import { Card, ConfBadge, Page } from '../kit';
@@ -44,7 +45,8 @@ function Countdown({ until }: { until: number }) {
 function Results({ data }: { data: WrappedData }) {
   const [noPicture, setNoPicture] = useState(false);
   const src = avatarSrc(data.profile.avatarUrl);
-  const soFar = data.year >= NOW.getFullYear() ? ' so far' : '';
+  const metrics = useMemo(() => computeMetrics(data), [data]);
+  const soFar = metrics.soFar ? ' so far' : '';
   return (
     <Card
       testId="wrapped-results"
@@ -62,7 +64,7 @@ function Results({ data }: { data: WrappedData }) {
           Incomplete: {data.stopped.message}
         </p>
       )}
-      {isQuiet(data) ? (
+      {metrics.quiet ? (
         <p className="p-5 muted" data-testid="wrapped-no-activity">
           GitHub shows no public commits, pull requests or issues by {data.login} in {data.year}. Try another year. Work in private repositories is not visible this way.
         </p>
@@ -73,7 +75,7 @@ function Results({ data }: { data: WrappedData }) {
               <tr><th>What</th><th>{data.year}</th><th>How sure</th></tr>
             </thead>
             <tbody>
-              {summarise(data).map((r) => (
+              {summarise(metrics).map((r) => (
                 <tr key={r.id} data-testid={`wrapped-row-${r.id}`}>
                   <td>{r.label}{r.note && <div className="faint text-[12px]">{r.note}</div>}</td>
                   <td className="tnum [overflow-wrap:anywhere]" data-testid="wrapped-value">{r.value ?? <span className="faint">unknown</span>}</td>

@@ -148,7 +148,7 @@ the busiest-week slide gets the drop.
 *Done when:* a real public username gives a correct table of numbers.
 
 **Phase 2: metrics, personality, identity**
-- [ ] 2.1 `metrics.ts`: every number in the slide table with its confidence. Reuses `core/viz/calendar.ts`. Handles leap years,
+- [x] 2.1 `metrics.ts`: every number in the slide table with its confidence. Reuses `core/viz/calendar.ts`. Handles leap years,
       time zones, a year still in progress ("so far"), bots, merge commits
 - [ ] 2.2 `persona.ts`: 12 personalities as rules with their evidence (Midnight Refactorer, Weekend Warrior, Streak Machine,
       Polyglot, Open Sourcerer, Bug Hunter, …). Friendly wording only; quiet years get a kind one
@@ -217,6 +217,10 @@ Defaults chosen where the plan was silent (say if any should change):
 - The year picker starts on the current year, except in January, when it starts on the year just ended.
 - A commit that exists in many repositories counts once (D54). Last year's commit figure is GitHub's raw count, copies
   included, and is labelled as such.
+- The calendar, streaks and busiest day count commits plus the days pull requests and issues were opened (first 100 of
+  each kind, from the same requests as the counts). Habits (hours, weekdays, words) use commits only.
+- Commits with a tool-written message (`[skip ci]`, dependency bumps, release commits) count, but are left out of habits.
+  Merges are left out of words. Night is 22:00–04:59.
 
 After each feedback round: fixes, one commit each, then a push.
 

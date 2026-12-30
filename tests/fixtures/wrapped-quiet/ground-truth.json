@@ -23,6 +23,7 @@
     ]
   ],
   "activeDays": 4,
+  "contributionDays": 5,
   "longestStreak": 2,
   "busiestMonth": 7,
   "othersRepos": 0,

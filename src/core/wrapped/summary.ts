@@ -1,7 +1,7 @@
-// The plain table of a year's numbers, each with its confidence. A first view of the data; the story's full metrics
-// come with phase 2 (metrics.ts).
+// The plain table of a year's numbers, each with its confidence: a way to check the story against GitHub. The
+// numbers themselves come from metrics.ts.
 import type { Confidence } from '../types';
-import type { Commit, WrappedData } from './types';
+import type { Fact, Metrics } from './metrics';
 
 export interface Row {
   id: string;
@@ -12,76 +12,27 @@ export interface Row {
   note?: string;
 }
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DAY_MS = 86_400_000;
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** Calendar day of a commit where its author was (their own UTC offset). */
-const localDay = (c: Commit) => c.at.slice(0, 10);
+const num = (n: number | null | undefined) => (n === null || n === undefined ? null : n.toLocaleString('en-US'));
 
-export function longestStreak(days: Iterable<string>): number {
-  const sorted = [...new Set(days)].sort();
-  let best = 0;
-  let run = 0;
-  let last = NaN;
-  for (const d of sorted) {
-    const t = Date.parse(`${d}T00:00:00Z`);
-    run = t - last === DAY_MS ? run + 1 : 1;
-    best = Math.max(best, run);
-    last = t;
-  }
-  return best;
-}
-
-function tally(keys: string[]): [string, number][] {
-  const m = new Map<string, number>();
-  for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
-  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-}
-
-/** No commit, pull request or issue at all, and nothing left unfetched that could change that. */
-export function isQuiet(d: WrappedData): boolean {
-  const { commitHits, prsOpened, prsMerged, issues } = d.counts;
-  return !d.stopped && d.commits.length === 0 && !commitHits && !prsOpened && !prsMerged && !issues;
-}
-
-export function summarise(d: WrappedData): Row[] {
-  const copies = d.notices.some((n) => n.includes('copies'));
-  const partial = d.sampled || d.stopped !== null;
-  const commits = partial ? d.counts.commitHits : d.commits.length;
-  const commitConf: Confidence = partial && copies ? 'heuristic' : d.counts.commitHits === null ? 'unresolved' : 'resolved';
-  const basis = d.sampled ? 'from a sample of the year' : d.stopped ? 'from the commits fetched so far' : undefined;
-  const detailConf: Confidence = partial ? 'heuristic' : 'resolved';
-  const have = d.commits.length > 0 || (!partial && d.counts.commitHits !== null);
-
-  const num = (n: number | null | undefined) => (n === null || n === undefined ? null : n.toLocaleString('en-US'));
-  const row = (id: string, label: string, value: string | null, conf: Confidence, note?: string): Row => ({ id, label, value, conf: value === null ? 'unresolved' : conf, note });
-
-  const repos = tally(d.commits.map((c) => c.repo));
-  const info = new Map(d.repos.map((r) => [r.fullName, r]));
-  const languages = tally(d.commits.map((c) => info.get(c.repo)?.language ?? '').filter(Boolean));
-  const months = d.sampled && d.monthlyHits ? d.monthlyHits : MONTHS.map((_, m) => d.commits.filter((c) => Number(c.at.slice(5, 7)) === m + 1).length);
-  const busiest = Math.max(...months);
-  const days = d.commits.map(localDay);
-  const own = `${d.login.toLowerCase()}/`;
-  const newRepos = d.repos.filter((r) => r.own && !r.fork && r.createdAt?.startsWith(String(d.year)));
-  const { prsOpened, prsMerged, issues } = d.counts;
-  const all = commits === null || prsOpened === null || issues === null ? null : commits + prsOpened + issues;
-
+export function summarise(m: Metrics): Row[] {
+  const row = <T,>(id: string, label: string, f: Fact<T>, value: string | null): Row => ({ id, label, value, conf: value === null ? 'unresolved' : f.conf, note: f.note });
+  const have = m.activeDays.value !== null;
+  const list = (items: string[]) => (items.length ? items.join(', ') : have ? 'none' : null);
   return [
-    row('contributions', 'Contributions (commits + pull requests + issues)', num(all), 'heuristic', 'public activity only, so it is lower than or unlike the profile page'),
-    row('commits', 'Commits', num(commits), commitConf, partial && copies ? 'GitHub’s count, which includes copies' : 'public repositories, default branches'),
-    row('prs-opened', 'Pull requests opened', num(prsOpened), 'resolved'),
-    row('prs-merged', 'Pull requests merged', num(prsMerged), 'resolved'),
-    row('issues', 'Issues opened', num(issues), 'resolved'),
-    row('active-days', 'Days with a commit', have ? num(new Set(days).size) : null, detailConf, basis),
-    row('streak', 'Longest streak of days', have ? num(longestStreak(days)) : null, detailConf, basis),
-    row('busiest-month', 'Busiest month', busiest > 0 ? MONTHS[months.indexOf(busiest)] : have ? 'none' : null, d.sampled && d.monthlyHits ? 'resolved' : detailConf, d.sampled ? undefined : basis),
-    row('top-repos', 'Top repositories', repos.length ? repos.slice(0, 5).map(([r, n]) => `${r.toLowerCase().startsWith(own) ? r.slice(own.length) : r} (${num(n)})`).join(', ') : have ? 'none' : null, detailConf, basis),
-    row('languages', 'Languages, by commits', languages.length ? languages.slice(0, 5).map(([l]) => l).join(', ') : have ? 'none' : null, 'heuristic', 'the main language of each repository'),
-    row('others', 'Repositories of others contributed to', have ? num(repos.filter(([r]) => !r.toLowerCase().startsWith(own)).length) : null, detailConf, basis),
-    row('new-repos', 'New repositories', d.stopped && d.repos.length === 0 ? null : num(newRepos.length), d.stopped ? 'heuristic' : 'resolved'),
-    row('prev-commits', `Commits in ${d.year - 1}`, num(d.previous.commitHits), copies ? 'heuristic' : 'resolved', copies ? 'GitHub’s count, which includes copies' : undefined),
-    row('prev-prs', `Pull requests opened in ${d.year - 1}`, num(d.previous.prsOpened), 'resolved'),
-    row('prev-issues', `Issues opened in ${d.year - 1}`, num(d.previous.issues), 'resolved'),
+    row('contributions', 'Contributions (commits + pull requests + issues)', m.contributions, num(m.contributions.value)),
+    row('commits', 'Commits', m.commits, num(m.commits.value)),
+    row('prs-opened', 'Pull requests opened', m.prsOpened, num(m.prsOpened.value)),
+    row('prs-merged', 'Pull requests merged', m.prsMerged, num(m.prsMerged.value)),
+    row('issues', 'Issues opened', m.issues, num(m.issues.value)),
+    row('active-days', 'Days with activity', m.activeDays, num(m.activeDays.value)),
+    row('streak', 'Longest streak of days', m.streak, have ? num(m.streak.value?.length ?? 0) : null),
+    row('busiest-month', 'Busiest month', m.busiestMonth, m.busiestMonth.value ? MONTHS[m.busiestMonth.value.month - 1] : have ? 'none' : null),
+    row('top-repos', 'Top repositories', m.topRepos, list(m.topRepos.value.map((r) => `${r.name} (${num(r.commits)})`))),
+    row('languages', 'Languages, by commits', m.languages, list(m.languages.value.slice(0, 5).map((l) => l.name))),
+    row('others', 'Repositories of others contributed to', m.openSource, num(m.openSource.value?.count)),
+    row('new-repos', 'New repositories', m.newRepos, num(m.newRepos.value?.count)),
+    row('prev-total', `Contributions in ${m.year - 1}`, m.previous, num(m.previous.value?.total)),
   ];
 }

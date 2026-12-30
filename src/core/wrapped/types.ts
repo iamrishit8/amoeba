@@ -47,6 +47,8 @@ export interface WrappedData {
   commits: Commit[];
   counts: Counts;
   previous: Counts;
+  /** Day (YYYY-MM-DD, UTC) of each pull request and issue opened in the year: the first 100 of each kind. */
+  opened: string[];
   /** More commits than are fetched one by one: `commits` is a sample spread over the year. */
   sampled: boolean;
   /** Search hits per month, when the year had to be asked for month by month. */

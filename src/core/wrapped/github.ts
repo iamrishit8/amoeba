@@ -96,7 +96,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
   let total: number | null = null;
   const hits = new Map<string, Hit>();
   const snapshot = (): WrappedData | null =>
-    data && { ...data, commits: settle(hits, data.login), repos: [...data.repos], notices: [...data.notices], counts: { ...data.counts }, previous: { ...data.previous } };
+    data && { ...data, commits: settle(hits, data.login), repos: [...data.repos], opened: [...data.opened], notices: [...data.notices], counts: { ...data.counts }, previous: { ...data.previous } };
   const report = (next: Progress['step'] = step, waitingUntil: number | null = null) => {
     step = next;
     onProgress?.({ step, done: fetched, total, waitingUntil }, snapshot);
@@ -164,6 +164,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     commits: [],
     counts: noCounts(),
     previous: noCounts(),
+    opened: [],
     sampled: false,
     monthlyHits: null,
     notices: [],
@@ -194,19 +195,21 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     report('commits');
   };
 
-  /** Pull requests and issues: only the count is needed. */
-  const count = async (query: string): Promise<number | null> => {
-    const res = await call(`/search/issues?${new URLSearchParams({ q: `author:${name} ${query}`, per_page: '1' })}`);
+  /** Pull requests and issues: the count, and with `dates` the days of up to 100 of them (for the calendar, same request). */
+  const count = async (query: string, dates?: string[]): Promise<number | null> => {
+    const res = await call(`/search/issues?${new URLSearchParams({ q: `author:${name} ${query}`, per_page: dates ? String(PER_PAGE) : '1' })}`);
     // 422: GitHub will not search some accounts (hidden activity)
     if (res.status === 422) return null;
     if (!res.ok) throw new WrappedError('github', `GitHub refused a request (status ${res.status}).`);
-    return ((await res.json()) as Search).total_count;
+    const found = (await res.json()) as { total_count: number; items?: { created_at?: string }[] };
+    for (const item of found.items ?? []) if (item.created_at) dates?.push(item.created_at.slice(0, 10));
+    return found.total_count;
   };
-  const countIssues = async (into: Counts, y: number) => {
+  const countIssues = async (into: Counts, y: number, dates?: string[]) => {
     const range = `${y}-01-01..${y}-12-31`;
-    into.prsOpened = await count(`type:pr created:${range}`);
+    into.prsOpened = await count(`type:pr created:${range}`, dates);
     into.prsMerged = await count(`type:pr is:merged merged:${range}`);
-    into.issues = await count(`type:issue created:${range}`);
+    into.issues = await count(`type:issue created:${range}`, dates);
     report('totals');
   };
 
@@ -254,7 +257,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     const first = await commitSearch(`${year}-01-01`, `${year}-12-31`, 1);
     out.counts.commitHits = first.total_count;
     report('totals');
-    await countIssues(out.counts, year);
+    await countIssues(out.counts, year, out.opened);
     out.previous.commitHits = (await commitSearch(`${year - 1}-01-01`, `${year - 1}-12-31`, 1, 1)).total_count;
     await countIssues(out.previous, year - 1);
 
