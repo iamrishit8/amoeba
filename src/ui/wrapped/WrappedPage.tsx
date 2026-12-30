@@ -1,6 +1,7 @@
 // GitHub Wrapped (M13): the one page that goes online (D51). Form, what will be requested, progress in plain words,
-// the saved stories, and until the player exists a plain account of the year and its story. Nothing is sent before
+// the saved stories, the player (Player.tsx) and, under it, the year's numbers in plain words. Nothing is sent before
 // Generate; only computed metrics are stored, in this browser.
+import { Play } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { buildWrapped, type Wrapped } from '../../core/wrapped/build';
 import { KEYS } from '../../core/wrapped/data/genres';
@@ -13,6 +14,7 @@ import { WrappedError, type ProblemKind, type Progress, type WrappedData } from 
 import { deleteWrapped, listWrapped, loadWrapped, saveWrapped, type WrappedMeta } from '../../db/db';
 import { avatarSrc, githubFetch } from '../../net/github';
 import { Card, ConfBadge, Page } from '../kit';
+import Player from './Player';
 
 /** GitHub launched in 2008. In January the year just ended is the one people want. */
 const NOW = new Date();
@@ -49,7 +51,7 @@ function Countdown({ until }: { until: number }) {
 
 const noteName = (midi: number) => `${KEYS[midi % 12]}${Math.floor(midi / 12) - 1}`;
 
-/** What the story will look and sound like, in words. The player (phase 3) draws and plays it. */
+/** What the story looks and sounds like, in words. */
 function StoryFacts({ w }: { w: Wrapped }) {
   const { persona, identity, score, story } = w;
   const facts: [string, string, string][] = [
@@ -84,8 +86,19 @@ function Results({ metrics, picture }: { metrics: Metrics; picture: boolean }) {
   const src = picture ? avatarSrc(metrics.avatarUrl) : null;
   const soFar = metrics.soFar ? ' so far' : '';
   const wrapped = useMemo(() => buildWrapped(metrics), [metrics]);
+  // the story is what was asked for: it opens by itself, and the numbers wait underneath
+  const [playing, setPlaying] = useState(true);
   return (
     <>
+    {wrapped && playing && <Player wrapped={wrapped} picture={src} onClose={() => setPlaying(false)} />}
+    {wrapped && (
+      <Card>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn btn-accent" onClick={() => setPlaying(true)} data-testid="wrapped-play"><Play aria-hidden="true" size={14} /> Play the story</button>
+          <span className="muted text-[12.5px]">{wrapped.story.slides.length} slides, {Math.round(wrapped.story.seconds)} seconds.</span>
+        </div>
+      </Card>
+    )}
     <Card
       testId="wrapped-results"
       flush
@@ -144,7 +157,7 @@ export default function WrappedPage() {
   const [input, setInput] = useState('');
   const [year, setYear] = useState(DEFAULT_YEAR);
   const [running, setRunning] = useState<{ login: string; progress: Progress; hasData: boolean } | null>(null);
-  const [shown, setShown] = useState<{ metrics: Metrics; picture: boolean } | null>(null);
+  const [shown, setShown] = useState<{ metrics: Metrics; picture: boolean; opened: number } | null>(null);
   const [saved, setSaved] = useState<WrappedMeta[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
   const run = useRef<Run | null>(null);
@@ -158,7 +171,7 @@ export default function WrappedPage() {
 
   const show = async (data: WrappedData) => {
     const metrics = computeMetrics(data);
-    setShown({ metrics, picture: true });
+    setShown({ metrics, picture: true, opened: Date.now() });
     if (metrics.quiet) return;
     await saveWrapped(metrics).then(refresh, () => {});
   };
@@ -166,7 +179,7 @@ export default function WrappedPage() {
     const metrics = await loadWrapped(key).catch(() => undefined);
     if (!metrics) return;
     setProblem(null);
-    setShown({ metrics, picture: false });
+    setShown({ metrics, picture: false, opened: Date.now() });
   };
   const forget = async (s: WrappedMeta) => {
     await deleteWrapped(s.key).catch(() => {});
@@ -269,7 +282,7 @@ export default function WrappedPage() {
         </div>
       )}
 
-      {shown && <Results key={`${shown.metrics.login}:${shown.metrics.year}`} metrics={shown.metrics} picture={shown.picture} />}
+      {shown && <Results key={`${shown.metrics.login}:${shown.metrics.year}:${shown.opened}`} metrics={shown.metrics} picture={shown.picture} />}
 
       {saved.length > 0 && (
         <Card testId="wrapped-saved" title="Saved in this browser">

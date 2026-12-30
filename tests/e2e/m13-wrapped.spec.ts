@@ -27,6 +27,13 @@ async function generate(page: Page, who: string, year = '2025') {
   await page.getByTestId('wrapped-generate').click();
 }
 
+/** The story opens by itself; Escape leaves it for the page underneath. */
+async function closeStory(page: Page) {
+  await expect(page.getByTestId('wrapped-player')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('wrapped-player')).toHaveCount(0);
+}
+
 const value = (page: Page, id: string) => page.getByTestId(`wrapped-row-${id}`).getByTestId('wrapped-value');
 
 test('nothing is requested before Generate, then only GitHub, and the numbers are right', async ({ page }) => {
@@ -45,6 +52,7 @@ test('nothing is requested before Generate, then only GitHub, and the numbers ar
   expect(outside).toEqual([]);
 
   await page.getByTestId('wrapped-generate').click();
+  await closeStory(page);
   await expect(page.getByTestId('wrapped-name')).toHaveText('Mira Vance');
   await expect(value(page, 'commits')).toHaveText(String(truth.commits));
   await expect(value(page, 'prs-opened')).toHaveText(String(truth.prsOpened));
@@ -104,6 +112,7 @@ test('rate limited: a countdown, then either what has arrived or nothing', async
   await generate(page, 'fixture-mira');
   await expect(page.getByTestId('wrapped-countdown')).toBeVisible();
   await page.getByTestId('wrapped-show').click();
+  await closeStory(page);
   await expect(page.getByTestId('wrapped-partial')).toContainText('Incomplete');
   await expect(value(page, 'commits')).toHaveText('160'); // GitHub's own count: the details never arrived
   await expect(value(page, 'prev-total')).toHaveText('unknown');
@@ -143,6 +152,7 @@ test('lists the story, keeps it, reopens it without a request and deletes it', a
   const { outside } = await fakeGitHub(page, loadUser('nightowl'));
   await page.goto('/#wrapped');
   await generate(page, 'fixture-nox');
+  await closeStory(page);
   await expect(page.getByTestId('wrapped-persona')).toContainText('Midnight Refactorer');
   await expect(page.getByTestId('wrapped-palette')).not.toBeEmpty();
   await expect(page.getByTestId('wrapped-world')).not.toBeEmpty();
@@ -154,6 +164,7 @@ test('lists the story, keeps it, reopens it without a request and deletes it', a
   await page.reload();
   const before = outside.length;
   await page.getByTestId('wrapped-open').click();
+  await closeStory(page);
   await expect(page.getByTestId('wrapped-name')).toHaveText('Nox Ferreira');
   await expect(page.getByTestId('wrapped-notes')).toHaveText(notes!);
   expect(outside.length).toBe(before);

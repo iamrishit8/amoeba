@@ -165,3 +165,13 @@ sequenceDiagram
 - A count that was never fetched stays `null` and is shown as unknown, never as zero.
 - The result goes through `computeMetrics`; the metrics (not the commits) are saved in the `wrapped` store and the page
   shows the table and the story built from them. Opening a saved story makes no request.
+
+```mermaid
+flowchart LR
+    W[buildWrapped] --> P[Player: modal dialog]
+    C[Clock: play, pause, seek] --> P
+    I[tap, hold, keys, hidden tab] --> C
+    P -->|fonts, avatar loaded once| D[drawFrame each animation frame]
+    P --> B[progress segments]
+    C -->|reaches the end| E[end card: Replay, Done]
+```

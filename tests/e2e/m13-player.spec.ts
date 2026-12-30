@@ -1,0 +1,76 @@
+// M13 3.6 to 3.8: the story player in the built app, with GitHub answered by the pretend one.
+import { expect, test, type Page } from '@playwright/test';
+import { loadUser, mockGitHub, type FixtureUser } from '../wrapped-mock';
+
+test.use({ serviceWorkers: 'block' });
+
+async function open(page: Page, user: FixtureUser) {
+  const mock = mockGitHub(user);
+  await page.context().route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+  await page.route('https://api.github.com/**', (route) => route.fulfill(mock.respond(route.request().url())));
+  await page.goto('/#wrapped');
+  await page.getByTestId('wrapped-input').fill(user.profile.login);
+  await page.getByTestId('wrapped-year').selectOption('2025');
+  await page.getByTestId('wrapped-generate').click();
+  await expect(page.getByTestId('wrapped-canvas')).toHaveAttribute('data-frames', /\d/);
+}
+
+const player = (page: Page) => page.getByTestId('wrapped-player');
+const index = async (page: Page) => Number(await player(page).getAttribute('data-index'));
+const slideCount = (page: Page) => page.getByTestId('wrapped-bars').locator('> span').count();
+
+test('keyboard: arrows move, space pauses, M mutes and is remembered, Escape closes, Play reopens', async ({ page }) => {
+  await open(page, loadUser('busy'));
+  const p = player(page);
+  await expect(p).toHaveAttribute('data-playing', 'true');
+  await expect(p).toHaveAttribute('data-slide', 'opening');
+
+  await page.keyboard.press('Space');
+  await expect(p).toHaveAttribute('data-playing', 'false');
+  await page.keyboard.press('ArrowRight');
+  await expect(p).toHaveAttribute('data-slide', 'total');
+  await expect(p).toHaveAttribute('data-playing', 'false');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(p).toHaveAttribute('data-slide', 'total');
+
+  await page.keyboard.press('m');
+  await expect(p).toHaveAttribute('data-muted', 'true');
+  await page.keyboard.press('Space');
+  await expect(p).toHaveAttribute('data-playing', 'true');
+
+  await page.keyboard.press('Escape');
+  await expect(p).toHaveCount(0);
+  await page.getByTestId('wrapped-play').click();
+  await expect(p).toHaveAttribute('data-slide', 'opening');
+  await expect(p).toHaveAttribute('data-muted', 'true');
+});
+
+test('tap moves, holding pauses, the end card replays', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, loadUser('quiet'));
+  const p = player(page);
+  const box = (await page.getByTestId('wrapped-canvas').boundingBox())!;
+  expect(box.width).toBe(390);
+  const at = (x: number) => ({ x: box.x + box.width * x, y: box.y + box.height / 2 });
+
+  await page.mouse.click(at(0.8).x, at(0.8).y);
+  await expect(p).toHaveAttribute('data-index', '1');
+  await page.mouse.click(at(0.1).x, at(0.1).y);
+  await expect(p).toHaveAttribute('data-index', '0');
+
+  await page.mouse.move(at(0.8).x, at(0.8).y);
+  await page.mouse.down();
+  await expect(p).toHaveAttribute('data-playing', 'false');
+  await page.mouse.up();
+  await expect(p).toHaveAttribute('data-playing', 'true');
+  expect(await index(page)).toBe(0);
+
+  const count = await slideCount(page);
+  for (let i = 0; i < count; i++) await page.keyboard.press('ArrowRight');
+  await expect(p).toHaveAttribute('data-ended', 'true');
+  await expect(page.getByTestId('wrapped-end')).toBeVisible();
+  await page.getByTestId('wrapped-replay').click();
+  await expect(p).toHaveAttribute('data-index', '0');
+  await expect(p).toHaveAttribute('data-ended', 'false');
+});

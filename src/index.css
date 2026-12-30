@@ -279,3 +279,26 @@ table.tbl th.num, table.tbl td.num { text-align: right; font-variant-numeric: ta
 .pulse-ring { position: absolute; width: 44px; height: 44px; border-radius: 99px; border: 2px solid var(--accent); pointer-events: none; z-index: 5; animation: pulse-ring 900ms var(--ease-out) 3 both; }
 /* SVG marks are focusable for keyboard users; a mouse click should not leave the browser's default ring */
 svg [tabindex]:focus:not(:focus-visible) { outline: none; }
+
+/* GitHub Wrapped's player (D52: its own colours, from the story's palette as --w-ground, --w-bg and --w-ink).
+   The stage is the largest 9:16 box that fits; beside it, on wide screens, the palette's ground and two arrows. */
+.wrapped-player { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--w-bg); color: var(--w-ink); }
+.wrapped-player[open] { display: grid; place-items: center; }
+.wrapped-player:focus { outline: none; }
+.wrapped-stage { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); aspect-ratio: 9 / 16; background: var(--w-bg); overflow: hidden; }
+.wrapped-segment { flex: 1; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--w-ink) 30%, transparent); }
+.wrapped-segment > span { display: block; height: 100%; background: var(--w-ink); transform: scaleX(0); transform-origin: left; }
+.wrapped-control { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; color: var(--w-ink); }
+.wrapped-control:hover:not(:disabled) { background: color-mix(in srgb, var(--w-ink) 16%, transparent); }
+.wrapped-control:disabled { opacity: 0.4; }
+.wrapped-arrow { color: var(--w-ground-ink); border: 1px solid color-mix(in srgb, var(--w-ground-ink) 30%, transparent); display: none; position: absolute; top: 50%; translate: 0 -50%; width: 44px; height: 44px; place-items: center; border-radius: 999px; }
+.wrapped-arrow:hover { background: color-mix(in srgb, var(--w-ground-ink) 16%, transparent); }
+/* covers the card's footer only */
+.wrapped-end { position: absolute; inset: auto 0 0; height: 10.5%; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--w-bg); }
+.wrapped-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 999px; background: var(--w-ink); color: var(--w-bg); font: 600 14px var(--font-sans); }
+.wrapped-pill-quiet { background: transparent; color: var(--w-ink); border: 1px solid color-mix(in srgb, var(--w-ink) 40%, transparent); }
+@media (min-width: 640px) {
+  .wrapped-player { background: var(--w-ground); --w-frame: 56px; }
+  .wrapped-stage { width: min(calc(100vw - 160px), calc((100dvh - var(--w-frame)) * 9 / 16)); border-radius: 18px; box-shadow: 0 24px 70px color-mix(in srgb, black 45%, transparent); }
+  .wrapped-arrow { display: grid; }
+}

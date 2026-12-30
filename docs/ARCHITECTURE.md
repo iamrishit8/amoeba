@@ -166,3 +166,14 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
 - Contrast: `toneOf` derives a slide's colours from a palette, and `VEIL` (`data/look.ts`) paints the background back
   over the scenery. Check a change with `wrapped-sheets.mjs <dir> contrast` (QUALITY.md). A wipe costs two slide paints.
 - `drawFrame` draws no progress bar and handles no input: that is the player's job.
+
+### The player (phase 3)
+
+- `ui/wrapped/Player.tsx`: a modal `<dialog>` with a 9:16 stage, opened by `WrappedPage` as soon as a story exists
+  (and by "Play the story"). The canvas is redrawn when the time or size changes, at up to 2× pixel density; DOM
+  progress segments are updated in the same frame without a React render. `data-slide`, `data-playing`, `data-ended`
+  on the dialog and `data-frames` / `data-mean` / `data-worst` (ms inside `drawFrame`) on the canvas are test hooks.
+- `core/wrapped/clock.ts`: the player only ever asks a `Clock` (`time`, `playing`, `play`, `pause`, `seek`) what
+  time it is. Phase 4 replaces `createClock` with a clock over `AudioContext.currentTime`; nothing else changes.
+- The avatar is loaded by `loadAvatar` in `net/github.ts`, CORS-clean so the canvas can be exported (phase 5).
+- Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses.

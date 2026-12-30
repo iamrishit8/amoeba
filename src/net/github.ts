@@ -18,6 +18,24 @@ function allowed(url: string): boolean {
 /** A picture address that is safe to put in an <img>, or null. */
 export const avatarSrc = (url: string | null | undefined): string | null => (url && allowed(url) ? url : null);
 
+/**
+ * The profile picture as something a canvas can draw and still be exported (CORS-clean). `null` when the address is
+ * not one of GitHub's, or the picture does not arrive: the story then shows initials instead.
+ */
+export function loadAvatar(url: string | null): Promise<HTMLImageElement | null> {
+  const src = avatarSrc(url);
+  if (!src) return Promise.resolve(null);
+  return new Promise((done) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => done(img);
+    img.onerror = () => done(null);
+    setTimeout(() => done(null), 3000);
+    img.src = src;
+  });
+}
+
 // A request stopped by a Content-Security-Policy fails exactly like a lost connection; only this event tells them apart.
 let policyBlocked = false;
 if (typeof document !== 'undefined') {

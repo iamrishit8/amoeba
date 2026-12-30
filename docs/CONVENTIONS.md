@@ -173,6 +173,12 @@ If you need a new pattern twice, add it to `kit.tsx` / `index.css` and document 
   status → `--bad` / `--warn` (soft fill + outline, so they read on top of `heat`). Inferred values say so.
 - Keep keyboard access: the main marks are focusable (`tabIndex`, Enter activates); don't make thousands focusable.
 
+### GitHub Wrapped (D52)
+
+The story and its player use the story's palette, not the app tokens: the player sets `--w-ground`, `--w-bg` and
+`--w-ink` from the palette data and styles itself with `.wrapped-*` classes. Words and looks that may change by taste
+live in `core/wrapped/data/`. Canvas type is at least 28 stage units (10 px on a 390 px phone).
+
 ### Copy
 - Plain, specific, sentence case. Say what a number means ("2 high/medium findings", not "2").
 - Hedge exactly as much as the confidence label says. "Likely", "appears to" for heuristic; plain statements for resolved.
