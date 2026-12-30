@@ -616,3 +616,14 @@ D18–D24 record choices that were already in the code but never written down.
 - **Why:** Counting hits would multiply a person's year by the number of copies of their repositories.
 - **Alternatives rejected:** `total_count` as the number (wrong); filtering by `fork:false` (copies are often not forks).
 
+
+## D55: Story slides fill the screen with a palette colour; text content is shared with the page; the creature has eyes
+- **Date / phase:** 2026-12-30 · M13 (phase 3) · **Status:** Accepted (look to be reviewed in phase 8)
+- **Decision:** Each slide takes the palette's `bg` or one of its two accents as its whole background (`data/look.ts`).
+  On an accent, all text is the palette's `bg`, so only pairs already held to 4.5:1 carry words. What a slide says is
+  built in `content.ts` and used by both the canvas and the DOM mirror. The amoeba has slowly blinking eyes and is on
+  every slide. Moving to the next slide is a circle opening over the last one.
+- **Why:** Full-bleed colour is what makes it feel like a year-in-review and not a dashboard, without new colours to
+  contrast-check. One source for the words stops the mirror drifting. Eyes turn a blob into a character.
+- **Alternatives rejected:** One dark background throughout (flat); extra per-slide colours (30 more pairs to check);
+  the plain logo mark as the creature (reads as an icon, not as "yours").

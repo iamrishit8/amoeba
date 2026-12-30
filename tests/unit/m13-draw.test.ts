@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildWrapped, type Wrapped } from '../../src/core/wrapped/build';
 import { slideContent, slideText } from '../../src/core/wrapped/content';
+import { PALETTES } from '../../src/core/wrapped/data/palettes';
+import { WORLDS, type WorldId } from '../../src/core/wrapped/data/worlds';
 import { SLIDES, type SlideId } from '../../src/core/wrapped/data/slides';
 import { drawFrame, settledTime, slideIndexAt } from '../../src/core/wrapped/draw/frame';
 import { fixtureMetrics } from '../wrapped-data';
@@ -37,6 +39,15 @@ describe('drawFrame', () => {
         }
       });
     }
+  });
+
+  it('has six worlds, each drawn differently and the same way every time', async () => {
+    const w = await story('busy');
+    const worlds = (Object.keys(WORLDS) as WorldId[]).map((world) => ({ ...w, identity: { ...w.identity, world, palette: PALETTES[0] } }));
+    const drawn = worlds.map((x) => frame(x, 5).calls.join(';'));
+    expect(new Set(drawn).size).toBe(6);
+    worlds.forEach((x, i) => expect(frame(x, 5).calls.join(';')).toBe(drawn[i]));
+    worlds.forEach((x, i) => expect(frame(x, 6).calls.join(';')).not.toBe(drawn[i]));
   });
 
   it('holds a slide still for reduced motion', async () => {
