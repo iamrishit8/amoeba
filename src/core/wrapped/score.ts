@@ -14,7 +14,7 @@ export interface Music {
   scale: ScaleId;
 }
 
-export type Voice = 'lead' | 'bass' | 'kick' | 'snare' | 'hat' | 'crash';
+export type Voice = 'lead' | 'chord' | 'bass' | 'kick' | 'snare' | 'hat' | 'crash' | 'riser';
 
 export interface Note {
   /** Start and length in beats. */
@@ -73,6 +73,20 @@ export function melodyOf(weeks: number[], key: number, scale: ScaleId): (number 
   return weeks.map((n) => (n > 0 ? degreeNote(60 + key, scale, Math.round((n / max) * top)) : null));
 }
 
+/**
+ * Where a bar stands in the arrangement: the opening has no drums or bass, they join for the build, the bar before the
+ * drop holds back, everything plays from the drop on, and the last bar rings out.
+ */
+export type Section = 'intro' | 'build' | 'breath' | 'full' | 'end';
+
+export function sectionOf(bar: number, story: Story): Section {
+  const dropBar = story.slides.find((s) => s.drop)?.bar ?? 0;
+  if (bar >= story.bars - 1) return 'end';
+  if (bar === dropBar - 1) return 'breath';
+  if (bar >= dropBar) return 'full';
+  return bar < (story.slides[1]?.bar ?? 1) ? 'intro' : 'build';
+}
+
 export function compose(music: Music, m: Metrics, story: Story, seed: number): Score {
   const genre = GENRES.find((g) => g.id === music.genre)!;
   const melody = melodyOf(m.weeks, music.key, music.scale);
@@ -85,24 +99,54 @@ export function compose(music: Music, m: Metrics, story: Story, seed: number): S
   const progression = pick(PROGRESSIONS, stream(seed, 'progression'));
   const drop = story.slides.find((s) => s.drop);
   const dropBar = drop?.bar ?? 0;
+  const loud: Record<Section, number> = { intro: 0.6, build: 0.75, breath: 0.65, full: 1, end: 0.8 };
 
   const notes: Note[] = [];
-  // the year, week by week in eighth notes, round again until the story ends
-  for (let i = 0; i < story.bars * 8; i++) {
+  // the year, week by week, round again until the story ends
+  for (let i = 0; i * genre.melodyStep < (story.bars - 1) * 4; i++) {
+    const beat = i * genre.melodyStep;
     const midi = melody[i % melody.length];
-    if (midi !== null) notes.push({ beat: i / 2, beats: 0.5, voice: 'lead', midi, velocity: i % 2 ? 0.6 : 0.8 });
+    const lift = loud[sectionOf(Math.floor(beat / 4), story)];
+    if (midi !== null) notes.push({ beat, beats: genre.melodyStep, voice: 'lead', midi, velocity: (i % 2 ? 0.6 : 0.8) * lift });
   }
   for (let bar = 0; bar < story.bars; bar++) {
     const at = bar * 4;
-    const lift = bar >= dropBar ? 1 : 0.7;
-    const root = degreeNote(36 + music.key, music.scale, progression[bar % progression.length]);
-    for (let beat = 0; beat < 4; beat += hold) notes.push({ beat: at + beat, beats: hold, voice: 'bass', midi: root, velocity: 0.8 * lift });
-    // the bar before the drop holds its breath
-    if (bar === dropBar - 1) continue;
-    for (const voice of ['kick', 'snare', 'hat'] as const) {
-      for (let step = 0; step < 16; step++) {
-        if (genre[voice][step] === 'x') notes.push({ beat: at + step / 4, beats: 0.25, voice, velocity: accent(step) * lift });
+    const section = sectionOf(bar, story);
+    const lift = loud[section];
+    // the last bar comes home
+    const degree = section === 'end' ? 0 : progression[bar % progression.length];
+    const tones = Array.from({ length: genre.chordSize }, (_, i) => degreeNote(48 + music.key, music.scale, degree + i * 2));
+
+    const pattern = section === 'end' ? 'x---------------' : section === 'breath' || section === 'intro' ? (genre.chordStyle === 'arp' ? genre.chords : 'x---------------') : genre.chords;
+    let turn = 0;
+    for (let step = 0; step < 16; step++) {
+      if (pattern[step] !== 'x') continue;
+      let length = 1;
+      while (pattern[step + length] === '-') length++;
+      const played = genre.chordStyle === 'arp' && section !== 'end' ? [tones[turn++ % tones.length] + 12] : tones;
+      for (const midi of played) notes.push({ beat: at + step / 4, beats: length / 4, voice: 'chord', midi, velocity: 0.8 * lift });
+    }
+
+    const root = degreeNote(36 + music.key, music.scale, degree);
+    if (section === 'end') notes.push({ beat: at, beats: 4, voice: 'bass', midi: root, velocity: 0.8 });
+    else if (section !== 'intro' && section !== 'breath') {
+      for (let beat = 0; beat < 4; beat += hold) notes.push({ beat: at + beat, beats: hold, voice: 'bass', midi: root, velocity: 0.8 * lift });
+    }
+
+    const hit = (voice: 'kick' | 'snare' | 'hat', step: number, velocity = accent(step) * lift) =>
+      notes.push({ beat: at + step / 4, beats: 0.25, voice, velocity });
+    if (section === 'end') {
+      hit('kick', 0);
+    } else if (section === 'breath') {
+      // the bar before the drop: no beat, a rising sweep and a snare roll that gets louder
+      notes.push({ beat: at, beats: 4, voice: 'riser', velocity: 0.9 });
+      for (const [i, step] of [8, 10, 12, 13, 14, 15].entries()) hit('snare', step, 0.3 + i * 0.12);
+    } else {
+      for (const voice of section === 'intro' ? (['hat'] as const) : (['kick', 'snare', 'hat'] as const)) {
+        for (let step = 0; step < 16; step++) if (genre[voice][step] === 'x') hit(voice, step);
       }
+      // every fourth bar ends with a small fill
+      if (section === 'full' && bar % 4 === 3) for (const step of [13, 15]) if (genre.snare[step] !== 'x' && genre.snare.includes('x')) hit('snare', step, 0.4);
     }
   }
   if (drop) notes.push({ beat: dropBar * 4, beats: 4, voice: 'crash', velocity: 1 });

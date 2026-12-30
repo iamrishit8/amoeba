@@ -627,3 +627,14 @@ D18–D24 record choices that were already in the code but never written down.
   contrast-check. One source for the words stops the mirror drifting. Eyes turn a blob into a character.
 - **Alternatives rejected:** One dark background throughout (flat); extra per-slide colours (30 more pairs to check);
   the plain logo mark as the creature (reads as an icon, not as "yours").
+
+## D56: The score is arranged in core; one synth plays it, live or offline
+- **Date / phase:** 2026-12-30 · M13 (phase 4) · **Status:** Accepted (sound to be reviewed in phase 8)
+- **Context:** A looped melody over a drum pattern sounds cheap, and the video needs exactly the music that was heard.
+- **Decision:** `score.ts` writes the arrangement as notes: chords every bar, an opening without drums or bass, a build, a
+  bar that holds back with a rising sweep and snare roll, the drop, and a last bar that rings out on the tonic. `synth.ts`
+  only performs notes, into any audio context: one chain (side-chain ducking, echo, room, high-pass, compressor, trim,
+  soft ceiling at -1 dBFS, fades). Noise and reverb are seeded. Instrument settings are data in `data/genres.ts`.
+- **Why:** The arrangement is testable in Node, and live and offline sound cannot drift apart.
+- **Alternatives rejected:** A music library such as Tone.js (size, and its own transport besides our clock); relying on
+  the browser's compressor as the limiter (it lets peaks through).

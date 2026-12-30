@@ -3,6 +3,46 @@
 
 export type GenreId = 'lofi' | 'synthwave' | 'house' | 'dnb' | 'ambient' | 'chiptune';
 
+export type Wave = 'sine' | 'triangle' | 'sawtooth' | 'square' | 'pulse';
+
+/** A tuned instrument. Times in seconds, levels 0 to 1, cutoffs in Hz. */
+export interface Tone {
+  wave: Wave;
+  level: number;
+  cutoff: number;
+  /** How far above the cutoff a note starts, as a multiple of it; it closes over `decay`. */
+  bite?: number;
+  attack: number;
+  decay: number;
+  /** The level held after the decay, as a share of the peak. */
+  sustain: number;
+  release: number;
+  /** Cents between a note's two oscillators; 0 or missing = one oscillator. */
+  detune?: number;
+  /** How much of it goes to the echo and to the room. */
+  echo?: number;
+  room?: number;
+}
+
+export interface Sound {
+  lead: Tone;
+  chord: Tone;
+  bass: Tone & { sub: number };
+  kick: { level: number; from: number; to: number; decay: number };
+  snare: { level: number; tone: number; noise: number; decay: number; clap?: boolean };
+  hat: { level: number; cutoff: number; decay: number };
+  /** How far the kick pushes chords, lead and bass down (side-chain). */
+  duck: number;
+  /** How late every second sixteenth comes, as a share of a sixteenth. */
+  swing: number;
+  /** Echo time in beats and how much of it comes round again. */
+  echo: { beats: number; feedback: number };
+  /** Length of the room's tail in seconds. */
+  room: number;
+  /** Trim so that the genres are about equally loud (measured with scripts/wrapped-audio.mjs). */
+  level: number;
+}
+
 export interface Genre {
   id: GenreId;
   name: string;
@@ -12,15 +52,45 @@ export interface Genre {
   kick: string;
   snare: string;
   hat: string;
+  /** One bar of chords: `x` starts one, `-` holds it, `.` is silence. */
+  chords: string;
+  /** `arp` plays one note of the chord at each `x`, in turn. */
+  chordStyle: 'block' | 'arp';
+  /** Notes in a chord: 3 (triad) or 4 (with the seventh). */
+  chordSize: 3 | 4;
+  /** Beats per week of the melody. */
+  melodyStep: number;
+  sound: Sound;
 }
 
+/** A plain starting point; each genre changes what makes it that genre. */
+const PLAIN: Sound = {
+  lead: { wave: 'triangle', level: 0.16, cutoff: 3200, attack: 0.008, decay: 0.12, sustain: 0.5, release: 0.12, echo: 0.25, room: 0.2 },
+  chord: { wave: 'sawtooth', level: 0.05, cutoff: 1600, attack: 0.03, decay: 0.3, sustain: 0.7, release: 0.25, detune: 10, room: 0.3 },
+  bass: { wave: 'triangle', level: 0.24, cutoff: 700, attack: 0.01, decay: 0.15, sustain: 0.7, release: 0.08, sub: 0.5 },
+  kick: { level: 0.7, from: 130, to: 45, decay: 0.28 },
+  snare: { level: 0.28, tone: 185, noise: 1800, decay: 0.16 },
+  hat: { level: 0.09, cutoff: 7500, decay: 0.04 },
+  duck: 0.3,
+  swing: 0,
+  echo: { beats: 0.75, feedback: 0.3 },
+  room: 1.4,
+  level: 1,
+};
+
 export const GENRES: Genre[] = [
-  { id: 'lofi', name: 'Lo-fi', bpm: [72, 92], fits: { night: 0.8, day: 0.4, early: 0.6, calm: 0.9, busy: 0.2 }, kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.' },
-  { id: 'synthwave', name: 'Synthwave', bpm: [90, 118], fits: { night: 1, day: 0.3, early: 0.2, calm: 0.4, busy: 0.7 }, kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.' },
-  { id: 'house', name: 'House', bpm: [118, 128], fits: { night: 0.4, day: 0.9, early: 0.5, calm: 0.3, busy: 0.8 }, kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.' },
-  { id: 'dnb', name: 'Drum and bass', bpm: [160, 172], fits: { night: 0.6, day: 0.6, early: 0.2, calm: 0, busy: 1 }, kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.' },
-  { id: 'ambient', name: 'Ambient', bpm: [72, 90], fits: { night: 0.7, day: 0.2, early: 0.9, calm: 1, busy: 0 }, kick: 'x...............', snare: '................', hat: '........x.......' },
-  { id: 'chiptune', name: 'Chiptune', bpm: [130, 160], fits: { night: 0.2, day: 0.8, early: 0.8, calm: 0.2, busy: 0.9 }, kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx' },
+  { id: 'lofi', name: 'Lo-fi', bpm: [72, 92], fits: { night: 0.8, day: 0.4, early: 0.6, calm: 0.9, busy: 0.2 }, kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
+    chords: 'x-------x-------', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: PLAIN },
+  { id: 'synthwave', name: 'Synthwave', bpm: [90, 118], fits: { night: 1, day: 0.3, early: 0.2, calm: 0.4, busy: 0.7 }, kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.',
+    chords: 'x---------------', chordStyle: 'block', chordSize: 3, melodyStep: 0.5, sound: PLAIN },
+  { id: 'house', name: 'House', bpm: [118, 128], fits: { night: 0.4, day: 0.9, early: 0.5, calm: 0.3, busy: 0.8 }, kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.',
+    chords: '..x-..x-..x-..x-', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: PLAIN },
+  { id: 'dnb', name: 'Drum and bass', bpm: [160, 172], fits: { night: 0.6, day: 0.6, early: 0.2, calm: 0, busy: 1 }, kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
+    chords: 'x---------------', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: PLAIN },
+  { id: 'ambient', name: 'Ambient', bpm: [72, 90], fits: { night: 0.7, day: 0.2, early: 0.9, calm: 1, busy: 0 }, kick: 'x...............', snare: '................', hat: '........x.......',
+    chords: 'x---------------', chordStyle: 'block', chordSize: 4, melodyStep: 1, sound: PLAIN },
+  { id: 'chiptune', name: 'Chiptune', bpm: [130, 160], fits: { night: 0.2, day: 0.8, early: 0.8, calm: 0.2, busy: 0.9 }, kick: 'x...x...x...x...', snare: '....x.......x..x', hat: 'xxxxxxxxxxxxxxxx',
+    chords: 'x.x.x.x.x.x.x.x.', chordStyle: 'arp', chordSize: 3, melodyStep: 0.5, sound: PLAIN },
 ];
 
 /** Semitones of each scale. Late nights take a minor one. */

@@ -42,3 +42,21 @@ describe('score', () => {
     expect(buildWrapped(m)).toEqual(buildWrapped(m));
   });
 });
+
+describe('arrangement', () => {
+  it('opens without drums or bass, holds back before the drop and rings out at the end', async () => {
+    const w = buildWrapped(await fixtureMetrics('busy'))!;
+    const { score, story } = w;
+    const dropBar = story.slides.find((s) => s.drop)!.bar;
+    const inBar = (bar: number) => score.notes.filter((n) => Math.floor(n.beat / 4) === bar).map((n) => n.voice);
+    expect(inBar(0)).toContain('chord');
+    expect(inBar(0)).not.toContain('kick');
+    expect(inBar(0)).not.toContain('bass');
+    expect(inBar(dropBar - 1)).toContain('riser');
+    expect(inBar(dropBar - 1)).not.toContain('kick');
+    expect(inBar(dropBar)).toEqual(expect.arrayContaining(['crash', 'kick', 'bass', 'chord']));
+    expect(inBar(story.bars - 1).sort()).toEqual(expect.arrayContaining(['bass', 'chord', 'kick']));
+    expect(inBar(story.bars - 1)).not.toContain('lead');
+    expect(score.notes.every((n) => n.beat + n.beats <= story.bars * 4)).toBe(true);
+  });
+});
