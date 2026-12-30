@@ -43,9 +43,10 @@ npm run bench:l1l2   # L1 vs L2 accuracy → tests/bench/l1-vs-l2.results.json
 
 ## Non-negotiable rules
 
-- **Privacy:** no network calls with user code or metadata. The service worker ignores cross-origin requests. Any future
-  opt-in network feature must be off by default, clearly labelled, and must change the "100% local" indicator
-  (the planned AI feature, M11, was dropped: D45).
+- **Privacy:** no network calls with user code or analysed metadata, ever. GitHub Wrapped (D51) is the one feature that
+  goes online: only on *Generate*, only to `api.github.com` and `avatars.githubusercontent.com`, only through
+  `src/net/github.ts`. The service worker ignores cross-origin requests. Any other network feature must be opt-in, clearly
+  labelled and change the "100% local" indicator (the planned AI feature, M11, was dropped: D45).
 - **`src/core` is isomorphic:** no DOM, no `window`, no React. It must run in Node so tests exercise real code.
 - **Never block the UI thread** with analysis. Heavy work runs in `src/workers`; UI-side helpers in core
   (impact, flow tracing, map view) must stay cheap and bounded.

@@ -212,11 +212,6 @@ the busiest-week slide gets the drop.
 - [ ] 8.5 Deployment: apply the new security policy on the host, if and where amoeba is hosted
 - [ ] 8.6 The M12 review that is still open
 - [ ] 8.7 Final approval of M13 (Definition of Done)
-- [ ] 8.8 `CLAUDE.md` privacy rule (step 1.7 updated the README only: the project instructions were not changed by an
-  agent without your say-so). Suggested wording for the rule: "**Privacy:** no network calls with user code or analysed
-  metadata, ever. GitHub Wrapped (D51) is the one feature that goes online: only on *Generate*, only to
-  `api.github.com` and `avatars.githubusercontent.com`, only through `src/net/github.ts`. The service worker ignores
-  cross-origin requests. Any other network feature must be opt-in, clearly labelled and change the "100% local" indicator."
 
 Defaults chosen where the plan was silent (say if any should change):
 - The year picker starts on the current year, except in January, when it starts on the year just ended.
