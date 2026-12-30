@@ -105,7 +105,13 @@ export function perform(ctx: BaseAudioContext, score: Score, story: Story, desti
   squeeze.attack.value = 0.006;
   squeeze.release.value = 0.18;
   squeeze.connect(trim);
-  const master = filter('highpass', 30, squeeze);
+  // a little air on top, so the mix is not all low end
+  const air = ctx.createBiquadFilter();
+  air.type = 'highshelf';
+  air.frequency.value = 4500;
+  air.gain.value = 4;
+  air.connect(squeeze);
+  const master = filter('highpass', 30, air);
 
   const drums = gain(1, master);
   const ducked = gain(1, master);
@@ -113,7 +119,7 @@ export function perform(ctx: BaseAudioContext, score: Score, story: Story, desti
   const sweep = filter('lowpass', 16_000, ducked);
   const dropAt = (score.notes.find((n) => n.voice === 'crash')?.beat ?? 0) * beat;
   if (from < dropAt) {
-    const closed = 900;
+    const closed = 2000;
     sweep.frequency.setValueAtTime(closed * (16_000 / closed) ** ((from / dropAt) ** 2), at);
     sweep.frequency.exponentialRampToValueAtTime(16_000, when(dropAt));
   }

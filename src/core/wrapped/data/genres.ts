@@ -78,13 +78,57 @@ const PLAIN: Sound = {
   level: 1,
 };
 
+const LOFI: Sound = {
+  ...PLAIN,
+  // soft, dark, a little behind the beat
+  lead: { wave: 'triangle',  level: 0.257, cutoff: 2400, bite: 0.6, attack: 0.012, decay: 0.2, sustain: 0.35, release: 0.2, echo: 0.3, room: 0.25 },
+  chord: { wave: 'sawtooth',  level: 0.072, cutoff: 900, bite: 0.5, attack: 0.025, decay: 0.5, sustain: 0.5, release: 0.3, detune: 14, room: 0.35 },
+  bass: { wave: 'triangle',  level: 0.198, cutoff: 500, attack: 0.02, decay: 0.3, sustain: 0.7, release: 0.12, sub: 0.6 },
+  kick: {  level: 0.558, from: 110, to: 46, decay: 0.3 },
+  snare: {  level: 0.253, tone: 175, noise: 1500, decay: 0.18 },
+  hat: {  level: 0.126, cutoff: 6000, decay: 0.05 },
+  duck: 0.35,
+  swing: 0.3,
+  echo: { beats: 0.75, feedback: 0.35 },
+  level: 1.06,
+};
+
+const SYNTHWAVE: Sound = {
+  ...PLAIN,
+  // wide detuned saws, a long snare, dotted echoes
+  lead: { wave: 'sawtooth',  level: 0.121, cutoff: 2800, bite: 1.2, attack: 0.01, decay: 0.25, sustain: 0.55, release: 0.18, detune: 12, echo: 0.45, room: 0.3 },
+  chord: { wave: 'sawtooth',  level: 0.067, cutoff: 1900, attack: 0.09, decay: 0.6, sustain: 0.75, release: 0.5, detune: 18, room: 0.4 },
+  bass: { wave: 'sawtooth',  level: 0.18, cutoff: 380, bite: 3, attack: 0.006, decay: 0.16, sustain: 0.6, release: 0.07, sub: 0.45 },
+  kick: {  level: 0.648, from: 140, to: 46, decay: 0.3 },
+  snare: {  level: 0.345, tone: 190, noise: 2000, decay: 0.3 },
+  hat: {  level: 0.144, cutoff: 8000, decay: 0.05 },
+  duck: 0.45,
+  echo: { beats: 0.75, feedback: 0.4 },
+  room: 2.2,
+  level: 1.38,
+};
+
+const HOUSE: Sound = {
+  ...PLAIN,
+  // a round kick on every beat, a clap, short chord stabs that breathe around the kick
+  lead: { wave: 'pulse',  level: 0.115, cutoff: 2600, bite: 1.5, attack: 0.005, decay: 0.1, sustain: 0.3, release: 0.1, echo: 0.35, room: 0.2 },
+  chord: { wave: 'sawtooth',  level: 0.08, cutoff: 1700, bite: 1.8, attack: 0.006, decay: 0.18, sustain: 0.35, release: 0.12, detune: 9, echo: 0.15, room: 0.3 },
+  bass: { wave: 'sawtooth',  level: 0.153, cutoff: 420, bite: 2, attack: 0.008, decay: 0.2, sustain: 0.65, release: 0.06, sub: 0.7 },
+  kick: {  level: 0.738, from: 150, to: 47, decay: 0.34 },
+  snare: {  level: 0.345, tone: 0, noise: 1600, decay: 0.15, clap: true },
+  hat: {  level: 0.18, cutoff: 7500, decay: 0.09 },
+  duck: 0.6,
+  echo: { beats: 0.75, feedback: 0.3 },
+  level: 1.12,
+};
+
 export const GENRES: Genre[] = [
   { id: 'lofi', name: 'Lo-fi', bpm: [72, 92], fits: { night: 0.8, day: 0.4, early: 0.6, calm: 0.9, busy: 0.2 }, kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
-    chords: 'x-------x-------', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: PLAIN },
+    chords: 'x-------x-------', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: LOFI },
   { id: 'synthwave', name: 'Synthwave', bpm: [90, 118], fits: { night: 1, day: 0.3, early: 0.2, calm: 0.4, busy: 0.7 }, kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.',
-    chords: 'x---------------', chordStyle: 'block', chordSize: 3, melodyStep: 0.5, sound: PLAIN },
+    chords: 'x---------------', chordStyle: 'block', chordSize: 3, melodyStep: 0.5, sound: SYNTHWAVE },
   { id: 'house', name: 'House', bpm: [118, 128], fits: { night: 0.4, day: 0.9, early: 0.5, calm: 0.3, busy: 0.8 }, kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.',
-    chords: '..x-..x-..x-..x-', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: PLAIN },
+    chords: '..x-..x-..x-..x-', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: HOUSE },
   { id: 'dnb', name: 'Drum and bass', bpm: [160, 172], fits: { night: 0.6, day: 0.6, early: 0.2, calm: 0, busy: 1 }, kick: 'x.........x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.',
     chords: 'x---------------', chordStyle: 'block', chordSize: 4, melodyStep: 0.5, sound: PLAIN },
   { id: 'ambient', name: 'Ambient', bpm: [72, 90], fits: { night: 0.7, day: 0.2, early: 0.9, calm: 1, busy: 0 }, kick: 'x...............', snare: '................', hat: '........x.......',

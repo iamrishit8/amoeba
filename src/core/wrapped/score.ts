@@ -99,7 +99,7 @@ export function compose(music: Music, m: Metrics, story: Story, seed: number): S
   const progression = pick(PROGRESSIONS, stream(seed, 'progression'));
   const drop = story.slides.find((s) => s.drop);
   const dropBar = drop?.bar ?? 0;
-  const loud: Record<Section, number> = { intro: 0.6, build: 0.75, breath: 0.65, full: 1, end: 0.8 };
+  const loud: Record<Section, number> = { intro: 0.85, build: 0.9, breath: 0.8, full: 1, end: 0.85 };
 
   const notes: Note[] = [];
   // the year, week by week, round again until the story ends
