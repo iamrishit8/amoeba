@@ -1,8 +1,10 @@
 // The story player: full window, a 9:16 stage, one progress segment per slide. The canvas is drawn by `drawFrame`
 // from the time on a clock (core/wrapped/clock.ts); this file only decides what that time is and handles input. The
-// words on the canvas are mirrored for screen readers and listed on request (D52). With reduced motion the clock
-// never runs: each slide is shown finished and is advanced by hand.
-import { ChevronLeft, ChevronRight, List, Maximize, Pause, Play, RotateCcw, X } from 'lucide-react';
+// words on the canvas are mirrored for screen readers and listed on request (D52).
+// Sound never holds the pictures back: they run on the page's time until the browser lets audio through, then the
+// audio clock takes over and leads them. With reduced motion the pictures' clock never runs (each slide is shown
+// finished and advanced by hand); sound is off until asked for and then plays on its own.
+import { ChevronLeft, ChevronRight, List, Maximize, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Wrapped } from '../../core/wrapped/build';
 import { createClock, type Clock } from '../../core/wrapped/clock';
@@ -12,10 +14,17 @@ import { drawFrame, settledTime, slideIndexAt } from '../../core/wrapped/draw/fr
 import { toneOf } from '../../core/wrapped/draw/scene';
 import { loadAvatar } from '../../net/github';
 import { reducedMotion } from '../motion';
+import { createSound, type LiveSound } from './sound';
 
 /** A press held at least this long pauses; a shorter one is a tap. */
 const HOLD_MS = 250;
 const MUTE_KEY = 'amoeba.wrapped.muted';
+const VOLUME_KEY = 'amoeba.wrapped.volume';
+
+const storedVolume = () => {
+  const v = Number(localStorage.getItem(VOLUME_KEY) ?? 0.8);
+  return v >= 0 && v <= 1 ? v : 0.8;
+};
 
 /** The fonts the canvas asks for: drawing before they arrive would bake the fallback into the first frames. */
 function loadFonts(sample: string): Promise<unknown> {
@@ -36,8 +45,12 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
+  const silent = useRef<Clock>(null as unknown as Clock);
+  silent.current ??= createClock(w.story.seconds);
+  // the clock the pictures follow: the silent one, or the sound's
   const clock = useRef<Clock>(null as unknown as Clock);
-  clock.current ??= createClock(w.story.seconds);
+  clock.current ??= silent.current;
+  const sound = useRef<LiveSound | null>(null);
   const avatar = useRef<HTMLImageElement | null>(null);
   const press = useRef<{ at: number; wasPlaying: boolean; timer: number } | null>(null);
   const [ready, setReady] = useState(false);
@@ -46,8 +59,11 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
   const [list, setList] = useState(false);
   const [playing, setPlaying] = useState(!still);
   const [ended, setEnded] = useState(false);
-  // nothing makes a sound until phase 4; the choice is already kept
-  const [muted, setMuted] = useState(() => localStorage.getItem(MUTE_KEY) === '1');
+  // with reduced motion sound is off until asked for, whatever was chosen before
+  const [muted, setMuted] = useState(() => still || localStorage.getItem(MUTE_KEY) === '1');
+  const mutedNow = useRef(muted);
+  const [volume, setVolume] = useState(storedVolume);
+  const [running, setRunning] = useState(false);
 
   useEffect(() => {
     const d = dialog.current!;
@@ -73,6 +89,60 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
   }, [w, picture]);
 
   const sync = () => setPlaying(clock.current.playing());
+
+  /** Hands the pictures to another clock, at the same moment and in the same state. */
+  const follow = (next: Clock) => {
+    const old = clock.current;
+    if (next === old) return;
+    const at = old.time();
+    const going = old.playing();
+    old.pause();
+    next.seek(at);
+    if (going) next.play();
+    clock.current = next;
+  };
+  const soundChanged = () => {
+    const s = sound.current;
+    if (!s) return;
+    setRunning(s.running());
+    if (!still) follow(s.running() ? s.clock : silent.current);
+  };
+  /** Makes the audio context and asks to be heard. Harmless to repeat. */
+  const startSound = () => {
+    sound.current ??= createSound(w, volume, () => soundChanged());
+    sound.current?.resume();
+    return sound.current;
+  };
+  const setSound = (on: boolean) => {
+    mutedNow.current = !on;
+    setMuted(!on);
+    if (!still) localStorage.setItem(MUTE_KEY, on ? '0' : '1');
+    if (on) {
+      const s = startSound();
+      s?.setVolume(volume);
+      if (still) {
+        s?.clock.seek(0);
+        s?.clock.play();
+      }
+    } else if (still) sound.current?.clock.pause();
+    else sound.current?.setVolume(0);
+  };
+  /** The sound button: unblocks when the browser is holding sound back, else turns it off or on. */
+  const soundButton = () => (!muted && !running ? void startSound() : setSound(muted));
+  const changeVolume = (v: number) => {
+    setVolume(v);
+    localStorage.setItem(VOLUME_KEY, String(v));
+    sound.current?.setVolume(v);
+  };
+
+  useEffect(
+    () => () => {
+      sound.current?.dispose();
+      sound.current = null;
+      clock.current = silent.current;
+    },
+    [w],
+  );
   const play = () => {
     if (still) return;
     clock.current.play();
@@ -122,6 +192,7 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     };
     const start = () => {
       frame = requestAnimationFrame(() => {
+        if (!still && !mutedNow.current) startSound();
         if (!still) clock.current.play();
         setPlaying(clock.current.playing());
         tick();
@@ -130,6 +201,12 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const t = clock.current.time();
+      // with reduced motion the music runs by itself and switches itself off at its end
+      if (still && sound.current?.clock.playing() && sound.current.clock.time() >= w.story.seconds) {
+        sound.current.clock.pause();
+        mutedNow.current = true;
+        setMuted(true);
+      }
       if (t >= w.story.seconds && clock.current.playing()) {
         clock.current.pause();
         setPlaying(false);
@@ -168,7 +245,11 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     paintAll();
     start();
     // a hidden tab draws nothing, so its clock must not run on either
-    const hidden = () => document.hidden && pause();
+    const hidden = () => {
+      if (!document.hidden) return;
+      pause();
+      if (still && sound.current?.clock.playing()) setSound(false);
+    };
     document.addEventListener('visibilitychange', hidden);
     return () => {
       cancelAnimationFrame(frame);
@@ -180,11 +261,6 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void dialog.current?.requestFullscreen?.().catch(() => {});
   };
-  const mute = () => {
-    localStorage.setItem(MUTE_KEY, muted ? '0' : '1');
-    setMuted(!muted);
-  };
-
   const openList = () => {
     pause();
     setList(true);
@@ -195,12 +271,13 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
   };
 
   const onKey = (e: KeyboardEvent) => {
-    if (list) return;
+    // the volume slider uses the arrows itself
+    if (list || e.target instanceof HTMLInputElement) return;
     const onButton = e.target instanceof HTMLButtonElement;
     if (e.key === 'ArrowRight') step(1);
     else if (e.key === 'ArrowLeft') step(ended ? 0 : -1);
     else if (e.key === ' ' && !onButton) toggle();
-    else if (e.key === 'm' || e.key === 'M') mute();
+    else if (e.key === 'm' || e.key === 'M') setSound(muted);
     else if (e.key === 'f' || e.key === 'F') fullscreen();
     else return;
     e.preventDefault();
@@ -252,6 +329,7 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
       data-playing={playing}
       data-ended={ended}
       data-muted={muted}
+      data-sound={muted ? 'off' : running ? 'on' : 'blocked'}
       data-still={still}
     >
       <div className="sr-only" aria-live="polite" data-testid="wrapped-mirror">
@@ -280,11 +358,35 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
               </span>
             ))}
           </div>
-          <div className="pointer-events-auto mt-1 flex justify-end gap-0.5">
+          <div className="pointer-events-auto mt-1 flex items-center justify-end gap-0.5">
             {!still && (
               <button type="button" className="wrapped-control" onClick={toggle} disabled={ended} aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause (space)' : 'Play (space)'} data-testid="wrapped-play-pause">
                 {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
               </button>
+            )}
+            <button
+              type="button"
+              className={!muted && !running ? 'wrapped-control wrapped-tap' : 'wrapped-control'}
+              onClick={soundButton}
+              aria-label={muted ? 'Turn sound on' : running ? 'Mute' : 'Tap for sound'}
+              title={muted ? 'Turn sound on (M)' : running ? 'Mute (M)' : 'Tap for sound'}
+              data-testid="wrapped-sound"
+            >
+              {muted || !running ? <VolumeX aria-hidden="true" size={16} /> : <Volume2 aria-hidden="true" size={16} />}
+              {!muted && !running && <span>Tap for sound</span>}
+            </button>
+            {!muted && running && (
+              <input
+                type="range"
+                className="wrapped-volume"
+                min={0}
+                max={1}
+                step={0.05}
+                value={volume}
+                onChange={(e) => changeVolume(Number(e.target.value))}
+                aria-label="Volume"
+                data-testid="wrapped-volume"
+              />
             )}
             <button type="button" className="wrapped-control" onClick={openList} aria-label="View as a list" title="View as a list" data-testid="wrapped-list-toggle">
               <List aria-hidden="true" size={16} />

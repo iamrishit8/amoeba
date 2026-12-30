@@ -176,7 +176,7 @@ the busiest-week slide gets the drop.
 
 **Phase 4: music**
 - [x] 4.1 `synth.ts`: instruments and one mix chain with a limiter
-- [ ] 4.2 Live playback in sync with the slides (the audio clock leads); pause, seek, mute (remembered), volume
+- [x] 4.2 Live playback in sync with the slides (the audio clock leads); pause, seek, mute (remembered), volume
 - [ ] 4.3 Lo-fi, synthwave, house
 - [ ] 4.4 Drum and bass, ambient, chiptune
 - [ ] 4.5 Offline render of the same score for the video. Tests: not silent, no clipping, right length
@@ -209,7 +209,9 @@ the busiest-week slide gets the drop.
   story opens by itself after Generate and on reopening, with the numbers under it; wide screens frame the 9:16 stage
   in the palette's background with arrows beside it; scenery is dimmed behind text (more on accent slides); the footer
   is larger than first drawn; the end card has Replay and Done only until phase 5
-- [ ] 8.2 Review the sound: the six genres. One that is not good enough is dropped
+- [ ] 8.2 Review the sound: the six genres. One that is not good enough is dropped. Defaults taken in phase 4, to
+  confirm: sound starts by itself where the browser allows it, else a "Tap for sound" button; volume 80%; with
+  reduced motion sound is off until turned on (each time) and then plays while the slides stay still
 - [ ] 8.3 Create a read-only GitHub token, try it in the app, compare the numbers with the GitHub profile page
 - [ ] 8.4 Try it in real Safari and on a real phone; post one exported video to a real app; watch a whole story on an idle
   machine for stutter (3.8 measured on a busy one)

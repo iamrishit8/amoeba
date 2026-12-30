@@ -291,6 +291,8 @@ svg [tabindex]:focus:not(:focus-visible) { outline: none; }
 .wrapped-control { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; color: var(--w-ink); }
 .wrapped-control:hover:not(:disabled) { background: color-mix(in srgb, var(--w-ink) 16%, transparent); }
 .wrapped-control:disabled { opacity: 0.4; }
+.wrapped-tap { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px; margin-right: auto; border: 1px solid color-mix(in srgb, var(--w-ink) 45%, transparent); font: 600 13px var(--font-sans); }
+.wrapped-volume { width: 68px; accent-color: var(--w-ink); }
 .wrapped-arrow { color: var(--w-ground-ink); border: 1px solid color-mix(in srgb, var(--w-ground-ink) 30%, transparent); display: none; position: absolute; top: 50%; translate: 0 -50%; width: 44px; height: 44px; place-items: center; border-radius: 999px; }
 .wrapped-arrow:hover { background: color-mix(in srgb, var(--w-ground-ink) 16%, transparent); }
 /* covers the card's footer only */

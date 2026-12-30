@@ -175,15 +175,16 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
   progress segments are updated in the same frame without a React render. `data-slide`, `data-playing`, `data-ended`
   on the dialog and `data-frames` / `data-mean` / `data-worst` (ms inside `drawFrame`) on the canvas are test hooks.
 - `core/wrapped/clock.ts`: the player only ever asks a `Clock` (`time`, `playing`, `play`, `pause`, `seek`) what
-  time it is. Phase 4 replaces `createClock` with a clock over `AudioContext.currentTime`; nothing else changes.
+  time it is. `createClock` runs on the page's time; `createAudioClock` runs on a `Transport` (the sound) and shows the
+  moment being heard (context time minus output latency).
+- `ui/wrapped/sound.ts` (`createSound`): the `AudioContext`, the volume and the audio clock, which starts a
+  `synth.perform` at each play or seek and hands it notes 0.6 s ahead. The player begins on the silent clock and moves
+  to the audio clock (same moment, same state) only while the context is `running`, and back if it is interrupted, so
+  pictures never wait for sound. Muting turns the gain to 0; a story opened muted makes no audio context at all.
+  `data-sound` is `on`, `off` or `blocked` ("Tap for sound" is shown). Stored: `amoeba.wrapped.muted`,
+  `amoeba.wrapped.volume`. With reduced motion sound is off until turned on, plays by itself from the start of the
+  story while the slides stay still, and the stored choice is left alone.
 - The avatar is loaded by `loadAvatar` in `net/github.ts`, CORS-clean so the canvas can be exported (phase 5).
 - `slideText` fills a polite live region for the current slide and the "view as list" panel. With reduced motion the
   clock never runs: `drawFrame` gets `still`, and slides are advanced by hand.
-- For phase 4 (music): `Score.notes` are in beats at `score.bpm`, and slides start on bar lines, so
-  `seconds = beat * 60 / bpm`. The player starts by itself after a fetch, when the browser's user activation is usually
-  gone, so an `AudioContext` will be suspended: it needs a visible "tap for sound" (or start muted) and must not hold
-  the pictures back while it waits. `muted` already lives in the player (`localStorage` `amoeba.wrapped.muted`, key M)
-  but has no button yet. Pause, hold, seek, the list view and a hidden tab all go through the `Clock`, so the audio
-  clock gets them by implementing it. Under reduced motion the clock never runs: decide there whether music may play.
-  The avatar and fonts are loaded before the clock starts, after one pre-paint of every slide.
-- Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses.
+- Input: tap the left third for back, elsewhere for next; hold to pause; ←/→, Space, M, F, Esc. A hidden tab pauses. On the volume slider the arrows change the volume.

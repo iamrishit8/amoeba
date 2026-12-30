@@ -170,6 +170,8 @@ sequenceDiagram
 flowchart LR
     W[buildWrapped] --> P[Player: modal dialog]
     C[Clock: play, pause, seek] --> P
+    A[AudioContext running] -->|audio clock replaces the silent one| C
+    C -->|start, stop| S[synth.perform: notes 0.6 s ahead]
     I[tap, hold, keys, hidden tab] --> C
     P -->|fonts, avatar loaded once| D[drawFrame each animation frame]
     P --> B[progress segments]
