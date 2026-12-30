@@ -147,6 +147,30 @@ test('without video encoders it says so and offers the pictures', async ({ page 
   await expect(page.getByTestId('wrapped-download-story')).toBeVisible();
 });
 
+test('share goes to the system sheet where files can be shared, and is absent where they cannot', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: { name: string; type: string }[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = (data) => !!data?.files?.length;
+    navigator.share = async (data) => void shared.push(...data!.files!.map((f) => ({ name: f.name, type: f.type })));
+  });
+  await finish(page, loadUser('quiet'));
+  const shared = () => page.evaluate(() => (window as unknown as { shared: { name: string; type: string }[] }).shared);
+  await page.getByTestId('wrapped-share').click();
+  await expect.poll(shared).toEqual([{ name: 'amoeba-wrapped-fixture-tobias-2025-story.png', type: 'image/png' }]);
+  await page.getByTestId('wrapped-save-image').click();
+  await page.getByTestId('wrapped-share-square').click();
+  await expect.poll(async () => (await shared()).length).toBe(2);
+
+  await page.addInitScript(() => (navigator.canShare = () => false));
+  await page.reload();
+  await finish(page, loadUser('quiet'));
+  await page.getByTestId('wrapped-save-image').click();
+  await expect(page.getByTestId('wrapped-download-story')).toBeVisible();
+  await expect(page.getByTestId('wrapped-share-story')).toHaveCount(0);
+  await expect(page.getByTestId('wrapped-share')).toHaveCount(0);
+});
+
 // the dev server, so that the page can call the export and the renderer itself
 test('a frame of the video is the picture the player draws at that time', async ({ page }) => {
   test.setTimeout(600_000);

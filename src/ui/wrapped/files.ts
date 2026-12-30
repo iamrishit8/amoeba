@@ -22,3 +22,15 @@ export function download(file: File): void {
   // the browser reads the address after the click returns
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** Whether the system's share sheet takes this file. */
+export const canShare = (file: File): boolean => !!navigator.canShare?.({ files: [file] });
+
+/** Opens the share sheet. Dismissing it is not a failure; if it cannot be opened, the file is saved instead. */
+export async function share(file: File): Promise<void> {
+  try {
+    await navigator.share({ files: [file] });
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError') download(file);
+  }
+}

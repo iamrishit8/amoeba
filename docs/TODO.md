@@ -186,7 +186,7 @@ the busiest-week slide gets the drop.
 - [x] 5.2 Video in a worker: 1080×1920, 30 fps, 35–50 s, target under 40 MB. MP4 (H.264 + AAC), else WebM (VP9 + Opus), else
       images only with an explanation. Codec picked with `isConfigSupported`
 - [x] 5.3 Progress, cancel, page stays responsive
-- [ ] 5.4 Share sheet through `navigator.share` when files are supported, else download
+- [x] 5.4 Share sheet through `navigator.share` when files are supported, else download
 - [ ] 5.5 Tests: the exported file is read back (duration, size, both tracks); a video frame matches the player at that time
 
 **Phase 6: finish what needs no owner**
@@ -210,7 +210,9 @@ the busiest-week slide gets the drop.
 - [ ] 8.1 Review the look: slides, worlds, palettes, personalities, wording. Defaults taken in phase 3, to confirm: the
   story opens by itself after Generate and on reopening, with the numbers under it; wide screens frame the 9:16 stage
   in the palette's background with arrows beside it; scenery is dimmed behind text (more on accent slides); the footer
-  is larger than first drawn; the end card has Replay and Done only until phase 5
+  is larger than first drawn; the end card has Save video, Save
+  image, Share (where files can be shared), Replay and Done. Defaults taken in phase 5, to confirm: the square card's
+  layout; video at 5 Mbit/s (about 18 MB); a finished video is offered with Download / Share, never saved by itself
 - [ ] 8.2 Review the sound: the six genres. One that is not good enough is dropped. Defaults taken in phase 4, to
   confirm: sound starts by itself where the browser allows it, else a "Tap for sound" button; volume 80%; with
   reduced motion sound is off until turned on (each time) and then plays while the slides stay still

@@ -195,7 +195,8 @@ WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapp
   away). Frames are `drawFrame` at `n / 30` for `n < round(story.seconds * 30)`.
   The export button belongs on the end card; stop the player's sound while exporting.
 - Cards: `core/wrapped/draw/card.ts` (`drawCard`, `CARDS`, `fileName`) draws the story and square cards on any context;
-  `ui/wrapped/files.ts` turns them into PNG files and downloads them; `ui/wrapped/SavePanel.tsx` is the end card's
+  `ui/wrapped/files.ts` turns them into PNG files, downloads them and opens the share sheet (`navigator.share`, only
+  where `canShare` takes the file; the story card is made as the story ends so that sharing follows the click at once); `ui/wrapped/SavePanel.tsx` is the end card's
   "Save image" screen. `node scripts/wrapped-sheets.mjs <dir> cards` writes them from the invented users.
 - Video (D58): `core/wrapped/video.ts` (size, rate, the two formats, `pickFormat`), `ui/wrapped/export.ts` (loaded on
   demand: probe, `renderScore`, fonts, avatar bitmap, progress, cancel) and `workers/wrapped-export.worker.ts`

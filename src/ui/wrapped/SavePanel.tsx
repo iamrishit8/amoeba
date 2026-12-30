@@ -1,13 +1,29 @@
 // The end card's save screens, over the story: the video being made and then saved, or both picture cards, each with
 // its buttons. Closing the screen cancels a video still being made.
-import { Download } from 'lucide-react';
+import { Download, Share2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Wrapped } from '../../core/wrapped/build';
 import { CARDS, type CardShape } from '../../core/wrapped/draw/card';
 import type { ExportProgress } from './export';
-import { cardFile, download } from './files';
+import { canShare, cardFile, download, share } from './files';
 
 const NAMES: Record<CardShape, string> = { story: 'Story', square: 'Square' };
+
+/** Share (where the browser can share this file) and download. */
+function Actions({ file, what, testId }: { file: File; what: string; testId: string }) {
+  return (
+    <div className="flex flex-wrap justify-center gap-2">
+      {canShare(file) && (
+        <button type="button" className="wrapped-pill" onClick={() => void share(file)} aria-label={`Share the ${what}`} data-testid={`wrapped-share-${testId}`}>
+          <Share2 aria-hidden="true" size={16} /> Share
+        </button>
+      )}
+      <button type="button" className="wrapped-pill" onClick={() => download(file)} aria-label={`Download the ${what}`} data-testid={`wrapped-download-${testId}`}>
+        <Download aria-hidden="true" size={16} /> Download
+      </button>
+    </div>
+  );
+}
 
 interface Card {
   shape: CardShape;
@@ -49,9 +65,7 @@ function Images({ wrapped, avatar }: { wrapped: Wrapped; avatar?: CanvasImageSou
         <li key={shape} className="flex flex-col items-center gap-2" data-testid={`wrapped-card-${shape}`}>
           <img src={url} width={CARDS[shape].width} height={CARDS[shape].height} alt={`${NAMES[shape]} card`} className="h-auto w-full rounded-[10px]" />
           <p className="text-[13px]">{NAMES[shape]}, {CARDS[shape].width} × {CARDS[shape].height}</p>
-          <button type="button" className="wrapped-pill" onClick={() => download(file)} aria-label={`Download the ${shape} image`} data-testid={`wrapped-download-${shape}`}>
-            <Download aria-hidden="true" size={16} /> Download
-          </button>
+          <Actions file={file} what={`${shape} image`} testId={shape} />
         </li>
       ))}
     </ul>
@@ -131,7 +145,7 @@ function Video({ wrapped, avatar, made, onMade, onCancel }: VideoProps) {
     return (
       <div className="mt-4" data-testid="wrapped-video-progress" data-step={progress.step}>
         <p className="text-[14px]" role="status">{STEPS[progress.step]}</p>
-        <progress className="mt-3 w-full" max={100} value={progress.step === 'video' ? percent : undefined} aria-label="Video progress" />
+        <progress className="mt-3 w-full [accent-color:var(--w-ground-ink)]" max={100} value={progress.step === 'video' ? percent : undefined} aria-label="Video progress" />
         <p className="mono mt-1 text-[13px]" data-testid="wrapped-video-percent">
           {progress.step === 'video' ? `${percent}%${left === null ? '' : `, about ${left} s left`}` : '\u00a0'}
         </p>
@@ -147,9 +161,7 @@ function Video({ wrapped, avatar, made, onMade, onCancel }: VideoProps) {
       <p className="text-[14px]" role="status">
         Your video is ready: <span className="mono [overflow-wrap:anywhere]">{file.name}</span>, {(file.size / 1e6).toFixed(1)} MB.
       </p>
-      <button type="button" className="wrapped-pill" onClick={() => download(file)} data-testid="wrapped-download-video">
-        <Download aria-hidden="true" size={16} /> Download
-      </button>
+      <Actions file={file} what="video" testId="video" />
     </div>
   );
 }

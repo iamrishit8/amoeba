@@ -4,7 +4,7 @@
 // Sound never holds the pictures back: they run on the page's time until the browser lets audio through, then the
 // audio clock takes over and leads them. With reduced motion the pictures' clock never runs (each slide is shown
 // finished and advanced by hand); sound is off until asked for and then plays on its own.
-import { ChevronLeft, ChevronRight, Film, Image as ImageIcon, List, Maximize, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Film, Image as ImageIcon, List, Maximize, Pause, Play, RotateCcw, Share2, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Wrapped } from '../../core/wrapped/build';
 import { createClock, type Clock } from '../../core/wrapped/clock';
@@ -14,6 +14,7 @@ import { drawFrame, settledTime, slideIndexAt } from '../../core/wrapped/draw/fr
 import { toneOf } from '../../core/wrapped/draw/scene';
 import { loadAvatar } from '../../net/github';
 import { reducedMotion } from '../motion';
+import { canShare, cardFile, share } from './files';
 import SavePanel from './SavePanel';
 import { createSound, type LiveSound } from './sound';
 
@@ -60,6 +61,8 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
   const [list, setList] = useState(false);
   const [saving, setSaving] = useState<'video' | 'image' | null>(null);
   const video = useRef<File | null>(null);
+  // made as the story ends, so that sharing can follow the click at once (browsers require it)
+  const [shareable, setShareable] = useState<File | null>(null);
   const [playing, setPlaying] = useState(!still);
   const [ended, setEnded] = useState(false);
   // with reduced motion sound is off until asked for, whatever was chosen before
@@ -275,6 +278,16 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
   };
 
   /** Opens a save screen with the story and its music stopped. */
+  useEffect(() => {
+    if (!ended) return;
+    let live = true;
+    void cardFile(w, 'story', avatar.current ?? undefined).then(
+      (file) => live && setShareable(canShare(file) ? file : null),
+      () => {},
+    );
+    return () => void (live = false);
+  }, [ended, w]);
+
   const openSave = (kind: 'video' | 'image') => {
     pause();
     sound.current?.clock.pause();
@@ -426,6 +439,12 @@ export default function Player({ wrapped: w, picture, onClose }: Props) {
             <button type="button" className="wrapped-pill" onClick={() => openSave('image')} data-testid="wrapped-save-image">
               <ImageIcon aria-hidden="true" size={16} /> Save image
             </button>
+            {shareable && (
+              // the video once there is one, else the story picture
+              <button type="button" className="wrapped-pill" onClick={() => void share(video.current && canShare(video.current) ? video.current : shareable)} data-testid="wrapped-share">
+                <Share2 aria-hidden="true" size={16} /> Share
+              </button>
+            )}
             <button type="button" className="wrapped-pill wrapped-pill-quiet" onClick={replay} data-testid="wrapped-replay">
               <RotateCcw aria-hidden="true" size={16} /> Replay
             </button>
