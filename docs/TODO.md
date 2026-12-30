@@ -152,7 +152,7 @@ the busiest-week slide gets the drop.
       time zones, a year still in progress ("so far"), bots, merge commits
 - [x] 2.2 `persona.ts`: 12 personalities as rules with their evidence (Midnight Refactorer, Weekend Warrior, Streak Machine,
       Polyglot, Open Sourcerer, Bug Hunter, …). Friendly wording only; quiet years get a kind one
-- [ ] 2.3 `identity.ts`: seed, creature, world, palette
+- [x] 2.3 `identity.ts`: seed, creature, world, palette
 - [ ] 2.4 `story.ts`: slide choice, order and timeline
 - [ ] 2.5 `score.ts`: genre, tempo, key, melody, drums, bass as notes
 - [ ] 2.6 Difference test: same input → identical output; 200 invented users → no two share a creature or melody, and any two
