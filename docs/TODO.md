@@ -138,7 +138,7 @@ the busiest-week slide gets the drop.
 - [x] 1.2 `input.ts`: `name`, `@name`, `github.com/name`, full URLs; clear errors for repo links, organisations, invalid names
 - [x] 1.3 `src/net/github.ts` (the only door out) + a guard test that no other file calls another origin
 - [x] 1.4 `github.ts`: profile, repos, commits in date windows, PR / merged / issue counts, last year's totals
-- [ ] 1.5 Rate limits: visible countdown, cancel, keep partial results. Above 3,000 commits it stops fetching details, uses the
+- [x] 1.5 Rate limits: visible countdown, cancel, keep partial results. Above 3,000 commits it stops fetching details, uses the
       exact total, and says the habits slides are based on a sample
 - [ ] 1.6 Wrapped page: form, "what will be requested" line, progress, privacy pill state, plain table of results. Messages for
       unknown user, no activity, rate limited, offline, blocked by the site's security policy

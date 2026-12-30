@@ -1,7 +1,7 @@
 // Reading a year from GitHub, against the pretend GitHub and the planted truth of the invented users.
 import { describe, expect, it } from 'vitest';
-import { fetchYear } from '../../src/core/wrapped/github';
-import { loadTruth, loadUser, mockGitHub, type FixtureUser } from '../wrapped-mock';
+import { COMMIT_CAP, fetchYear } from '../../src/core/wrapped/github';
+import { loadTruth, loadUser, mockGitHub, type FixtureUser, type MockOptions } from '../wrapped-mock';
 
 interface Truth {
   login: string;
@@ -73,5 +73,75 @@ describe('reading a year', () => {
     const { mock } = await read('quiet');
     expect(mock.calls.filter((u) => u.includes('/search/'))).toHaveLength(8);
     expect(mock.calls.every((u) => u.startsWith('https://api.github.com/'))).toBe(true);
+  });
+});
+
+/** A clock the reader and the pretend GitHub share: sleeping only moves it forward. */
+function clock() {
+  let t = Date.UTC(2026, 0, 1);
+  const waits: number[] = [];
+  return { waits, now: () => t, sleep: async (ms: number) => void (waits.push(ms), (t += ms)) };
+}
+const limited = (name: string, options: MockOptions, time = clock()) => ({ time, mock: mockGitHub(loadUser(name), { ...options, now: time.now }) });
+
+describe('limits, stopping and very busy years', () => {
+  it('waits for the reset, says until when, and still reads everything', async () => {
+    const { time, mock } = limited('busy', { searchLimit: 3, resetSeconds: 60 });
+    const waiting: number[] = [];
+    const data = await fetchYear('fixture-mira', 2025, { fetch: mock.fetch, now: time.now, sleep: time.sleep, onProgress: (p) => p.waitingUntil && waiting.push(p.waitingUntil) });
+    expect(data.stopped).toBeNull();
+    expect(data.commits).toHaveLength(130);
+    expect(waiting.length).toBeGreaterThan(1);
+    expect(time.waits.every((ms) => ms > 0 && ms <= 62_000)).toBe(true);
+    expect(mock.calls.length).toBeLessThan(20); // it waits before asking again rather than collecting refusals
+  });
+
+  it('keeps what has arrived when stopped during a wait', async () => {
+    const { time, mock } = limited('busy', { searchLimit: 1, coreLimit: 100 });
+    const abort = new AbortController();
+    let waits = 0;
+    const sleep = async (ms: number, signal?: AbortSignal) => {
+      if (++waits === 3) abort.abort();
+      signal?.throwIfAborted();
+      await time.sleep(ms);
+    };
+    const data = await fetchYear('fixture-mira', 2025, { fetch: mock.fetch, now: time.now, sleep, signal: abort.signal });
+    expect(data.stopped?.kind).toBe('stopped');
+    expect(data.counts.commitHits).toBe(160);
+    expect(data.counts.prsOpened).not.toBeNull();
+    expect(data.previous.issues).toBeNull(); // never fetched: unknown, not zero
+  });
+
+  it('cancels a real wait at once', async () => {
+    const mock = mockGitHub(loadUser('busy'), { searchLimit: 0, resetSeconds: 3600 });
+    const abort = new AbortController();
+    const data = await fetchYear('fixture-mira', 2025, { fetch: mock.fetch, signal: abort.signal, onProgress: (p) => p.waitingUntil && setTimeout(() => abort.abort(), 0) });
+    expect(data.stopped?.kind).toBe('stopped');
+  });
+
+  it('gives up on a limit that never resets, and on a refused profile it throws', async () => {
+    const time = clock();
+    const refuse = async () => new Response('{"message":"API rate limit exceeded"}', { status: 403 });
+    await expect(fetchYear('a', 2025, { fetch: refuse, now: time.now, sleep: time.sleep })).rejects.toMatchObject({ kind: 'rate-limit' });
+    expect(time.waits).toHaveLength(5);
+  });
+
+  it('skips the language lookups instead of waiting an hour for them', async () => {
+    const { time, mock } = limited('busy', { coreLimit: 2, resetSeconds: 3600 });
+    const data = await fetchYear('fixture-mira', 2025, { fetch: mock.fetch, now: time.now, sleep: time.sleep });
+    expect(data.stopped).toBeNull();
+    expect(time.waits).toEqual([]);
+    expect(data.notices.join(' ')).toContain('some repositories have no language');
+  });
+
+  it('above the cap it stops reading details, keeps the exact totals and samples the whole year', async () => {
+    const { data, truth, mock } = await read('huge');
+    expect(data.sampled).toBe(true);
+    expect(data.counts.commitHits).toBe(truth.commits);
+    expect(data.monthlyHits).toEqual(truth.monthly);
+    expect(data.commits.length).toBeGreaterThanOrEqual(COMMIT_CAP);
+    expect(data.commits.length).toBeLessThan(truth.commits);
+    expect(new Set(data.commits.map((c) => c.at.slice(0, 7))).size).toBe(12);
+    expect(mock.calls.filter((u) => u.includes('/search/commits')).length).toBeLessThanOrEqual(45);
   });
 });

@@ -136,3 +136,30 @@ The Decisions and Onboarding views only read the stored analysis (nothing is rec
 fetched). A version-1 analysis stored before M10 has no `onboarding` and empty `decisions`; both views tell the user to
 re-analyse. Checklist ticks are written to `localStorage` under `amoeba-onboarding-<projectId>` and are not part of the
 analysis or its export.
+
+## 10. GitHub Wrapped: reading a year (M13)
+
+Nothing is requested until **Generate**. Every request goes through `src/net/github.ts` (D51).
+
+```mermaid
+sequenceDiagram
+    participant P as Wrapped page
+    participant R as core/wrapped/github.ts
+    participant N as net/github.ts
+    participant G as api.github.com
+    P->>R: fetchYear(login, year, signal)
+    R->>N: GET /users/{login}
+    N->>G: (no cookies, no referrer)
+    Note over R: unknown login or organisation: stop here
+    R->>G: commit totals, PR / merged / issue counts, the same for last year
+    R->>G: repositories, then commits (month windows above 1,000; a sample above 3,000)
+    G-->>R: 403 with a reset time
+    R-->>P: progress (waitingUntil): countdown, Cancel, Show me what you have
+    R->>G: language of up to 8 other repositories (skipped if limited)
+    R-->>P: WrappedData (stopped = why, when incomplete)
+```
+
+- One `AbortSignal` serves both buttons: `fetchYear` returns what it has with `stopped.kind = 'stopped'`; Cancel throws the
+  result away. Before the profile has arrived there is nothing to keep, so failures are thrown (`WrappedError`).
+- Limits are tracked per endpoint from the `x-ratelimit-*` headers, so the reader waits before being refused.
+- A count that was never fetched stays `null` and is shown as unknown, never as zero.

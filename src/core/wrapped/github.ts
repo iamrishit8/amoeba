@@ -10,12 +10,32 @@ const SEARCH_CEILING = 1000;
 const REPO_PAGES = 3;
 /** Repositories of others whose main language is looked up one by one. */
 const LANGUAGE_LOOKUPS = 8;
+/** Commits read one by one; beyond this the totals stay exact and the details are a sample. */
+export const COMMIT_CAP = 3000;
+const RETRIES = 5;
 
 export interface FetchOptions {
   fetch: Fetch;
+  /** Abort to cancel, or to keep what has arrived: `fetchYear` returns it with `stopped.kind === 'stopped'`. */
   signal?: AbortSignal;
-  /** Called after every step with the data gathered so far (a fresh, consistent copy on request). */
-  onProgress?: (progress: Progress, snapshot: () => WrappedData) => void;
+  /** Called after every step. `snapshot` copies what has arrived so far, and is null until the profile is in. */
+  onProgress?: (progress: Progress, snapshot: () => WrappedData | null) => void;
+  now?: () => number;
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+}
+
+function sleepFor(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      reject(signal!.reason as Error);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', stop);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', stop, { once: true });
+  });
 }
 
 interface SearchCommit {
@@ -68,14 +88,56 @@ const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 const noCounts = (): Counts => ({ commitHits: null, prsOpened: null, prsMerged: null, issues: null });
 
 export async function fetchYear(login: string, year: number, options: FetchOptions): Promise<WrappedData> {
-  const { fetch: ask, signal, onProgress } = options;
+  const { fetch: ask, signal, onProgress, now = Date.now, sleep = sleepFor } = options;
 
-  async function call(path: string): Promise<Response> {
-    signal?.throwIfAborted();
-    const res = await ask(`${API_ROOT}${path}`, { signal });
-    if (res.status === 403 || res.status === 429) throw new WrappedError('rate-limit', 'GitHub’s limit for anonymous requests is used up.');
-    if (res.status >= 500) throw new WrappedError('github', `GitHub had a problem (status ${res.status}). Try again in a moment.`);
-    return res;
+  let data: WrappedData | null = null;
+  let step: Progress['step'] = 'profile';
+  let fetched = 0;
+  let total: number | null = null;
+  const hits = new Map<string, Hit>();
+  const snapshot = (): WrappedData | null =>
+    data && { ...data, commits: settle(hits, data.login), repos: [...data.repos], notices: [...data.notices], counts: { ...data.counts }, previous: { ...data.previous } };
+  const report = (next: Progress['step'] = step, waitingUntil: number | null = null) => {
+    step = next;
+    onProgress?.({ step, done: fetched, total, waitingUntil }, snapshot);
+  };
+
+  /** What GitHub last said about each limit; commit search, issue search and the rest are counted apart. */
+  const limits = new Map<string, { remaining: number; reset: number }>();
+  const pause = async (until: number) => {
+    report(step, until);
+    await sleep(until - now(), signal);
+    report(step);
+  };
+
+  /** One request, waiting out GitHub's rate limits. An `optional` one is given up (null) instead of waited for. */
+  async function call(path: string): Promise<Response>;
+  async function call(path: string, optional: true): Promise<Response | null>;
+  async function call(path: string, optional = false): Promise<Response | null> {
+    const bucket = path.startsWith('/search/') ? path.split('?')[0] : 'core';
+    for (let attempt = 0; ; attempt++) {
+      signal?.throwIfAborted();
+      const known = limits.get(bucket);
+      if (known && known.remaining === 0 && known.reset > now()) {
+        if (optional) return null;
+        limits.delete(bucket);
+        await pause(known.reset + 1000);
+      }
+      const res = await ask(`${API_ROOT}${path}`, { signal });
+      const remaining = res.headers.get('x-ratelimit-remaining');
+      const reset = Number(res.headers.get('x-ratelimit-reset') ?? 0) * 1000;
+      if (remaining !== null && reset) limits.set(bucket, { remaining: Number(remaining), reset });
+      if (res.status >= 500) throw new WrappedError('github', `GitHub had a problem (status ${res.status}). Try again in a moment.`);
+      if (res.status !== 403 && res.status !== 429) return res;
+      const retryAfter = Number(res.headers.get('retry-after') ?? 0) * 1000;
+      const said = ((await res.json().catch(() => ({}))) as { message?: string }).message ?? '';
+      if (!(remaining === '0' || retryAfter || /rate limit/i.test(said))) throw new WrappedError('github', `GitHub refused a request (status ${res.status}).`);
+      if (optional) return null;
+      if (attempt >= RETRIES) throw new WrappedError('rate-limit', 'GitHub keeps refusing: the limit for anonymous requests is used up. Try again later.');
+      limits.delete(bucket);
+      // never hammer: at least 2 s, also when this computer's clock is ahead of GitHub's
+      await pause(Math.max(now() + 2000, retryAfter ? now() + retryAfter : reset ? reset + 1000 : now() + 60_000));
+    }
   }
   async function json<T>(path: string): Promise<T> {
     const res = await call(path);
@@ -84,7 +146,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
   }
 
   // ---- profile: without it there is nothing to show, so its failures are thrown ----
-  onProgress?.({ step: 'profile', done: 0, total: null, waitingUntil: null }, () => data);
+  report('profile');
   const res = await call(`/users/${encodeURIComponent(login)}`);
   if (res.status === 404) throw new WrappedError('unknown-user', `GitHub has no user called “${login}”.`);
   if (!res.ok) throw new WrappedError('github', `GitHub refused a request (status ${res.status}).`);
@@ -94,7 +156,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
   }
 
   const name = user.login;
-  const data: WrappedData = {
+  data = {
     login: name,
     year,
     profile: { login: name, name: user.name, avatarUrl: user.avatar_url, createdAt: user.created_at, followers: user.followers },
@@ -107,14 +169,9 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     notices: [],
     stopped: null,
   };
-  const hits = new Map<string, Hit>();
-  let fetched = 0;
+  const out: WrappedData = data;
   let copies = 0;
   let incomplete = false;
-  let total: number | null = null;
-
-  const snapshot = (): WrappedData => ({ ...data, commits: settle(hits, name), repos: [...data.repos], notices: [...data.notices], counts: { ...data.counts }, previous: { ...data.previous } });
-  const report = (step: Progress['step']) => onProgress?.({ step, done: fetched, total, waitingUntil: null }, snapshot);
 
   const commitSearch = async (from: string, to: string, page: number, perPage = PER_PAGE): Promise<Search> => {
     const q = new URLSearchParams({ q: `author:${name} author-date:${from}..${to}`, sort: 'author-date', order: 'asc', per_page: String(perPage), page: String(page) });
@@ -155,7 +212,9 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
 
   const readCommits = async (first: Search) => {
     const yearHits = first.total_count;
-    total = yearHits;
+    total = Math.min(yearHits, COMMIT_CAP);
+    out.sampled = yearHits > COMMIT_CAP;
+    if (out.sampled) out.notices.push(`${yearHits} commits is more than the ${COMMIT_CAP} that are read one by one: the totals are GitHub’s own, the habits come from a sample spread over the year.`);
     const pages = (n: number) => Math.ceil(Math.min(n, SEARCH_CEILING) / PER_PAGE);
     if (yearHits <= SEARCH_CEILING) {
       keep(first.items);
@@ -164,39 +223,43 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     }
     // too many for one search: ask month by month, and halve any window that is still too full
     const windows: Window[] = [];
-    data.monthlyHits = Array<number>(12).fill(0);
+    out.monthlyHits = Array<number>(12).fill(0);
     const open = async (from: number, to: number, month: number): Promise<void> => {
       const found = await commitSearch(day(from), day(to), 1);
-      if (found.total_count > SEARCH_CEILING && to > from) {
+      // a sample needs no splitting: the month's own count is exact, and its first pages are enough
+      if (!out.sampled && found.total_count > SEARCH_CEILING && to > from) {
         const mid = from + Math.floor((to - from) / DAY_MS / 2) * DAY_MS;
         await open(from, mid, month);
         await open(mid + DAY_MS, to, month);
         return;
       }
-      if (found.total_count > SEARCH_CEILING) data.notices.push(`${day(from)} has more than ${SEARCH_CEILING} commits; only the first ${SEARCH_CEILING} can be read.`);
-      data.monthlyHits![month] += found.total_count;
+      if (!out.sampled && found.total_count > SEARCH_CEILING) out.notices.push(`${day(from)} has more than ${SEARCH_CEILING} commits; only the first ${SEARCH_CEILING} can be read.`);
+      out.monthlyHits![month] += found.total_count;
       windows.push({ from: day(from), to: day(to), hits: found.total_count });
       keep(found.items);
     };
     for (let m = 0; m < 12; m++) await open(Date.UTC(year, m, 1), Date.UTC(year, m + 1, 0), m);
     // then one more page from every window in turn
     for (let p = 2; p <= SEARCH_CEILING / PER_PAGE; p++) {
-      for (const w of windows) if (p <= pages(w.hits)) keep((await commitSearch(w.from, w.to, p)).items);
+      for (const w of windows) {
+        if (out.sampled && fetched >= COMMIT_CAP) return;
+        if (p <= pages(w.hits)) keep((await commitSearch(w.from, w.to, p)).items);
+      }
     }
   };
 
   try {
     // ---- the totals first: cheap, and enough to show something if the rest is cut short ----
     const first = await commitSearch(`${year}-01-01`, `${year}-12-31`, 1);
-    data.counts.commitHits = first.total_count;
+    out.counts.commitHits = first.total_count;
     report('totals');
-    await countIssues(data.counts, year);
-    data.previous.commitHits = (await commitSearch(`${year - 1}-01-01`, `${year - 1}-12-31`, 1, 1)).total_count;
-    await countIssues(data.previous, year - 1);
+    await countIssues(out.counts, year);
+    out.previous.commitHits = (await commitSearch(`${year - 1}-01-01`, `${year - 1}-12-31`, 1, 1)).total_count;
+    await countIssues(out.previous, year - 1);
 
     for (let page = 1; page <= REPO_PAGES; page++) {
       const list = await json<ApiRepo[]>(`/users/${name}/repos?type=owner&sort=pushed&per_page=${PER_PAGE}&page=${page}`);
-      data.repos.push(...list.map((r) => toRepo(r, name)));
+      out.repos.push(...list.map((r) => toRepo(r, name)));
       report('repos');
       if (list.length < PER_PAGE) break;
     }
@@ -204,7 +267,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     await readCommits(first);
     await readLanguages();
   } catch (e) {
-    data.stopped = signal?.aborted
+    out.stopped = signal?.aborted
       ? { kind: 'stopped', message: 'Stopped before everything was fetched.' }
       : e instanceof WrappedError
         ? { kind: e.kind, message: e.message }
@@ -212,21 +275,25 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
   }
 
   async function readLanguages() {
-    const listed = new Set(data.repos.map((r) => r.fullName));
+    const listed = new Set(out.repos.map((r) => r.fullName));
     const by = new Map<string, number>();
     for (const c of settle(hits, name)) if (!listed.has(c.repo)) by.set(c.repo, (by.get(c.repo) ?? 0) + 1);
     const wanted = [...by].sort((a, b) => b[1] - a[1]).slice(0, LANGUAGE_LOOKUPS);
-    if (by.size > wanted.length) data.notices.push(`Languages were looked up for ${wanted.length} of the ${by.size} other repositories.`);
+    if (by.size > wanted.length) out.notices.push(`Languages were looked up for ${wanted.length} of the ${by.size} other repositories.`);
     for (const [full] of wanted) {
-      const res = await call(`/repos/${full}`);
-      if (res.ok) data.repos.push(toRepo((await res.json()) as ApiRepo, name));
+      const res = await call(`/repos/${full}`, true);
+      if (!res) {
+        out.notices.push('GitHub’s limit was reached, so some repositories have no language.');
+        return;
+      }
+      if (res.ok) out.repos.push(toRepo((await res.json()) as ApiRepo, name));
       report('languages');
     }
   }
 
-  if (copies > 0) data.notices.push(`${copies} search results were copies of commits in other repositories; each commit is counted once.`);
-  if (incomplete) data.notices.push('GitHub said some search results may be missing.');
-  return snapshot();
+  if (copies > 0) out.notices.push(`${copies} search results were copies of commits in other repositories; each commit is counted once.`);
+  if (incomplete) out.notices.push('GitHub said some search results may be missing.');
+  return snapshot()!;
 }
 
 function toRepo(r: ApiRepo, login: string): Repo {
