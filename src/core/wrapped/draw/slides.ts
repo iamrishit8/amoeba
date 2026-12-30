@@ -1,6 +1,8 @@
 // Which drawing belongs to which slide.
 import type { SlideId } from '../data/slides';
 import { caption, CENTRE, giant, headline, INNER } from './common';
+import { busiest, heatmap, streak, total } from './numbers';
+import { clock, messages, week } from './habits';
 import { opening } from './opening';
 import type { Scene } from './scene';
 
@@ -16,13 +18,13 @@ function plain(s: Scene): void {
 
 export const SLIDE_DRAWINGS: Record<SlideId, (s: Scene) => void> = {
   opening,
-  total: plain,
-  heatmap: plain,
-  streak: plain,
-  busiest: plain,
-  clock: plain,
-  week: plain,
-  messages: plain,
+  total,
+  heatmap,
+  streak,
+  busiest,
+  clock,
+  week,
+  messages,
   repos: plain,
   languages: plain,
   pulls: plain,

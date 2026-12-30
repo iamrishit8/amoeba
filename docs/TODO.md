@@ -163,7 +163,7 @@ the busiest-week slide gets the drop.
 
 **Phase 3: the story player**
 - [x] 3.1 `drawFrame` base: stage, type, transitions, the creature, first world and first palette
-- [ ] 3.2 Slides 1–8
+- [x] 3.2 Slides 1–8
 - [ ] 3.3 Slides 9–16
 - [ ] 3.4 The other five worlds
 - [ ] 3.5 The other nine palettes, contrast-checked

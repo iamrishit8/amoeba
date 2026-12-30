@@ -16,7 +16,7 @@ export const COPY = {
   streak: { kicker: 'Your longest streak', unit: ['day in a row', 'days in a row'], gap: 'Longest break: {n}', days: ['day', 'days'] },
   busiest: { kicker: 'Your biggest day', unit: ['contribution in one day', 'contributions in one day'], month: '{month} was your biggest month' },
   clock: {
-    kicker: 'On your clock, you are',
+    kicker: 'Your clock says you’re',
     night: 'a night owl',
     early: 'an early bird',
     morning: 'a morning coder',

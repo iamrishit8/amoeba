@@ -2,7 +2,7 @@
 import { CENTRE, giant, INNER, M } from './common';
 import { drawPortrait } from './creature';
 import { popIn, rise, type Scene } from './scene';
-import { line, paragraph } from './text';
+import { layout, line, paragraph } from './text';
 
 export function opening(s: Scene): void {
   const { ctx, tone, content: c, w } = s;
@@ -19,6 +19,8 @@ export function opening(s: Scene): void {
   popIn(s, 0.35, CENTRE, 1070, () =>
     drawPortrait(ctx, w.identity.creature, CENTRE, 1070, 270, s.t, { body: tone.card, rim: tone.ink, nucleus: tone.cardPop, eye: tone.card, vacuole: tone.cardInk }, c.word!, s.avatar),
   );
-  rise(s, 0.6, () => void paragraph(ctx, c.word!, CENTRE, 1530, INNER, 2, { size: 104, min: 60, color: tone.ink, align: 'center' }, 1.08));
-  rise(s, 0.8, () => line(ctx, c.unit!, CENTRE, 1720, INNER, { size: 38, weight: 500, family: 'mono', color: tone.soft, align: 'center' }));
+  const style = { size: 104, min: 60, color: tone.ink, align: 'center' as const };
+  const name = layout(ctx, c.word!, INNER, 3, style);
+  rise(s, 0.6, () => void paragraph(ctx, c.word!, CENTRE, 1500, INNER, 3, style, 1.08));
+  rise(s, 0.8, () => line(ctx, c.unit!, CENTRE, 1500 + (name.lines.length - 1) * name.size * 1.08 + 110, INNER, { size: 38, weight: 500, family: 'mono', color: tone.soft, align: 'center' }));
 }

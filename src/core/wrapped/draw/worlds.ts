@@ -36,7 +36,7 @@ function orbits({ ctx, w, t, tone }: WorldScene): void {
     ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
     ctx.stroke();
     const at = random() * TAU + (t * set.speed) / (1 + i * 0.35);
-    ctx.globalAlpha = set.alpha * 2.4;
+    ctx.globalAlpha = set.alpha * 1.7;
     disc(ctx, Math.cos(at) * rx, Math.sin(at) * ry, 14 + random() * 30, i % 2 ? tone.pop : tone.pop2);
     ctx.restore();
   }
