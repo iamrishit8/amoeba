@@ -342,6 +342,15 @@ Differences found:
 - English only. The Terms filter matches the term, its aliases and its definition as plain substrings (no stemming).
 - Tests after U4 (2026-11-20): 273 unit (+3 opt-in benches: l1-vs-l2, git-real, scale) and 52 e2e (+1 opt-in perf), all passing.
 
+## GitHub Wrapped, what it cannot tell (M13)
+
+- Public activity only, on default branches: private work, other branches and reviews are missing without a token, so
+  totals differ from the GitHub profile page. The calendar is rebuilt from commits, pull requests and issues.
+- Search counts a commit once per copy; fetched commits are de-duplicated (D54), but last year's figure cannot be.
+- Above 3,000 commits the habit slides use a sample. Anonymous rate limits can make a busy year wait.
+- Never run against a real account with a token, in real Safari or on a phone (phase 8).
+- The Home card adds 2.2 KB gzipped to the first load (JS and CSS); the story itself is loaded only at `#wrapped`.
+
 ## GitHub Wrapped, contrast of the story (M13 3.5, 2026-12-30)
 
 Measured with `node scripts/wrapped-sheets.mjs <dir> contrast`: before each piece of text is painted, the pixels under

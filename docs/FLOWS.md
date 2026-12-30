@@ -139,7 +139,12 @@ analysis or its export.
 
 ## 10. GitHub Wrapped: reading a year (M13)
 
-Nothing is requested until **Generate**. Every request goes through `src/net/github.ts` (D51).
+Home's card is a plain link to `#wrapped`; the page's code loads then. Nothing is requested until **Generate**. Every
+request goes through `src/net/github.ts` (D51).
+
+**See an example** makes no request and stores nothing: `exampleMetrics()` (`core/wrapped/data/example.ts`) builds an
+invented year, runs it through `computeMetrics`, and from there it is the same path as a fetched story (with no profile
+picture). It also cancels a fetch that is running.
 
 ```mermaid
 sequenceDiagram

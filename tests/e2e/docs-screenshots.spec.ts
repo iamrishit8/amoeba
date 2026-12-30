@@ -36,3 +36,15 @@ test('screenshots for the README', async ({ page, browserName }) => {
   await page.getByTestId('tab-data').click();
   await shot(page, 'data-dark');
 });
+
+test('screenshot of a GitHub Wrapped slide, from the built-in example', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one set is enough');
+  // reduced motion: finished slides, so the picture is the same every time
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#wrapped');
+  await page.getByTestId('wrapped-see-example').click();
+  await expect(page.getByTestId('wrapped-canvas')).toHaveAttribute('data-frames', /\d/);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await shot(page, 'wrapped');
+});

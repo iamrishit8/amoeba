@@ -10,7 +10,7 @@ Statuses: `[ ]` open · `[~]` in progress · `[x]` done. Each milestone is done 
 **M12 is built and waiting for owner review** (2026-12-02; dev server at http://localhost:5173): rename (slice 0),
 robustness (1), scale + performance (2), browsers + deploy + README (3). Suites: 295 unit (+3 opt-in benches); 61 e2e
 (59 by default + the opt-in frame-time and screenshot specs), passing in Chromium, Firefox and WebKit (`BROWSERS=all`: 173 passed, 10 skipped).
-**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phases 1 to 5 done, phase 6 is next). It goes ahead of the follow-ups listed
+**Next: M13, GitHub Wrapped** (owner request 2026-12-30, plan approved, phases 1 to 6 done, phase 7 is next). It goes ahead of the follow-ups listed
 under M10, M12 and U2, and the backlog.
 
 ---
@@ -36,7 +36,7 @@ under M10, M12 and U2, and the backlog.
 | M11 | ~~AI Q&A (bring-your-own key) + AI-enhanced summaries~~ | ❌ dropped 2026-12-01 (D45) |
 | M12 | Scale hardening, robustness tests, performance pass, polish + rename to **amoeba** | ✅ built 2026-12-02 (review pending) |
 | U2 | Visual redesign (warm palette, mono type, new diagrams) + rename to **imex** | ✅ 2026-11-19 |
-| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phases 1–5 of 8 done 2026-12-30 |
+| M13 | GitHub Wrapped: a personal year-in-code story with its own look, music, video and image export | 🚧 phases 1–6 of 8 done 2026-12-30 |
 
 ---
 
@@ -197,9 +197,25 @@ the busiest-week slide gets the drop.
 - [x] 6.5 `docs/DEPLOY.md`: default policy with the two GitHub hosts in `connect-src`, strict policy kept as "Wrapped off"; both tested. The default
   policy also needs `https://avatars.githubusercontent.com` in `img-src` (the profile picture is an image, not a fetch;
   found in 5.2: `tests/e2e/m13-export.spec.ts` runs the export under that policy)
-- [ ] 6.6 ARCHITECTURE, FLOWS, CONVENTIONS, QUALITY, README screenshot
+- [x] 6.6 ARCHITECTURE, FLOWS, CONVENTIONS, QUALITY, README screenshot
 
 **Phase 7: token mode, built against mocks**
+
+Notes from phase 6, for whoever builds it:
+- `githubFetch` (`net/github.ts`) only sends anonymous GETs, and the `Fetch` type in `core/wrapped/types.ts` only carries
+  `signal`: both need a method, body and `Authorization` header (GraphQL is `POST https://api.github.com/graphql`; the
+  host, the allowlist and both DEPLOY.md policies already cover it). `credentials: 'omit'` stays.
+- `tests/wrapped-mock.ts` answers no `/graphql` yet. Without a real token its response shapes come from GitHub's schema
+  docs, not from a live check: say so, and compare in 8.3.
+- A bad or expired token needs its own `ProblemKind` and plain message; rate limits differ with a token (and GraphQL
+  counts points). `contributionsCollection` spans at most one year, and private detail is only visible for the token's
+  own login: say what happens for someone else's.
+- `Metrics` is what gets stored and everything is drawn from it, so private repository names and commit messages must be
+  removed or marked there (7.3), not at drawing time; the table and "Your story" card under the player show them too.
+  Bump `METRICS_VERSION` when the shape changes (older saved stories stop being listed).
+- Wording that says "public" or "anonymous" must change: the request line and countdown on the Wrapped page, the manual
+  entry and its Privacy items (`help/content.ts`), README, and the Home card.
+- The example (`core/wrapped/data/example.ts`) builds `WrappedData`; give it any new required field.
 - [ ] 7.1 Token field (collapsed, optional). In memory only: never stored, logged, put in a URL or in an error message; tested
 - [ ] 7.2 GraphQL data: exact calendar, reviews, language sizes, private contributions if the token allows them
 - [ ] 7.3 Private repos: names hidden in story and exports by default ("a private project"), with a switch to show them;
@@ -224,6 +240,9 @@ the busiest-week slide gets the drop.
 - [ ] 8.7 Final approval of M13 (Definition of Done)
 
 Defaults chosen where the plan was silent (say if any should change):
+- Phase 6: the example is "Alex Example" (@example-coder), year 2025, not saved. The Home card sits under the drop zone,
+  in the Ultraviolet palette in both themes. The recommended security policy now allows the GitHub hosts (D59). The
+  service worker precaches the 322 kB export chunk so saving a video works offline.
 - The year picker starts on the current year, except in January, when it starts on the year just ended.
 - A commit that exists in many repositories counts once (D54). Last year's commit figure is GitHub's raw count, copies
   included, and is labelled as such.

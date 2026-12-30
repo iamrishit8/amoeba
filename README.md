@@ -13,6 +13,8 @@ you typed. Nothing from a project you analyse is ever sent, and there is no amoe
 
 ![Orientation: summary, size, and a treemap of the codebase](docs/screenshots/orientation.png)
 
+![GitHub Wrapped: one slide of the built-in example, a year of activity as a heatmap](docs/screenshots/wrapped.png)
+
 | | |
 |---|---|
 | ![System map: folders, files and the imports between them](docs/screenshots/map.png) | ![Dependencies: import loops and layering in a dependency matrix](docs/screenshots/deps.png) |
@@ -35,9 +37,9 @@ npm run build        # outputs dist/: deploy it to any static host
 npm run preview
 ```
 
-[docs/DEPLOY.md](docs/DEPLOY.md) covers hosting: HTTPS, caching, and a strict Content-Security-Policy
-(`connect-src 'self'`, so the browser itself blocks any request to another origin) that the test suite verifies.
-Under that policy GitHub Wrapped is switched off, and says so.
+[docs/DEPLOY.md](docs/DEPLOY.md) covers hosting: HTTPS, caching, and two Content-Security-Policies that the test suite
+verifies. The default lets the browser contact only your own origin and the two GitHub hosts Wrapped uses; "Wrapped off"
+(`connect-src 'self'`) makes the browser itself block every request to another origin.
 
 ## Test
 
