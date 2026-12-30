@@ -70,7 +70,15 @@ export interface Progress {
 }
 
 /** The part of `fetch` the GitHub reader needs, passed in so Node tests can answer instead of GitHub. */
-export type Fetch = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
+export type Fetch = (url: string, init?: RequestOptions) => Promise<Response>;
+
+export interface RequestOptions {
+  signal?: AbortSignal;
+  /** A GitHub token, held in memory only (D60). Sent as a header, to api.github.com and nowhere else. */
+  token?: string;
+  /** With a body the request is a POST (GraphQL). */
+  body?: string;
+}
 
 export type ProblemKind =
   | 'unknown-user'

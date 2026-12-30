@@ -34,3 +34,19 @@ export function parseLogin(raw: string): LoginInput {
   if (!/^[a-z0-9][a-z0-9-]{0,38}$/i.test(text)) return fail('That is not a valid GitHub username: letters, digits and hyphens only, at most 39 characters.');
   return { ok: true, login: text };
 }
+
+export type ParsedToken = { ok: true; token: string | undefined } | { ok: false; error: string };
+
+/** An optional token, as pasted. The error never repeats what was typed. */
+export function parseToken(raw: string): ParsedToken {
+  const token = raw.trim();
+  if (!token) return { ok: true, token: undefined };
+  // anything else would fail inside the browser, which may quote it in its own error message
+  if (!/^[A-Za-z0-9_]{20,255}$/.test(token)) {
+    return { ok: false, error: 'That does not look like a GitHub token: it is one unbroken piece of letters, digits and underscores, usually starting with github_pat_ or ghp_.' };
+  }
+  return { ok: true, token };
+}
+
+/** Removes a token from any text that is about to be shown or kept. */
+export const scrub = (text: string, token: string | undefined) => (token ? text.split(token).join('[token]') : text);

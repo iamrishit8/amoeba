@@ -667,3 +667,15 @@ D18–D24 record choices that were already in the code but never written down.
   promise for the whole site can still have it.
 - **Alternatives rejected:** A second page or origin for Wrapped (a second build to host); keeping the strict policy as the
   default (the Home card would lead to a dead end).
+
+## D60: The GitHub token lives in one variable of the Wrapped page and travels only as a header
+- **Date / phase:** 2026-12-31 · M13 (phase 7) · **Status:** Accepted
+- **Context:** Token mode takes a secret into a page that promises to keep nothing.
+- **Decision:** The field is read on Generate and emptied at once; the token is held in a React ref (not state, not any
+  store) until the page is left, reloaded or "Forget token" is pressed. `githubFetch` adds it as `Authorization` for
+  `api.github.com` only, with `redirect: 'error'` and `cache: 'no-store'`. It must look like a token before it is used
+  (a malformed header makes browsers quote it in their error), browser errors are never passed on, and other messages
+  are scrubbed. A renamed repository's redirect is therefore not followed: that one lookup is skipped.
+- **Why:** The fewer places hold it, the fewer can leak it; a password manager is not offered an emptied field.
+- **Alternatives rejected:** Saving it for next time (a secret at rest); leaving it in the field (the DOM and password
+  managers keep it); following redirects and trusting the browser to drop the header.

@@ -2,6 +2,7 @@
 // a search returns at most 1,000 results), pull request and issue counts, and last year's totals. `fetch` is passed
 // in: the app gives `githubFetch` (the only door out, D51), tests give a pretend GitHub.
 import { API_ROOT } from '../../net/github';
+import { scrub } from './input';
 import { WrappedError, type Commit, type Counts, type Fetch, type Progress, type Repo, type WrappedData } from './types';
 
 const PER_PAGE = 100;
@@ -16,6 +17,8 @@ const RETRIES = 5;
 
 export interface FetchOptions {
   fetch: Fetch;
+  /** The person's own GitHub token, if they gave one. It goes into request headers and nowhere else. */
+  token?: string;
   /** Abort to cancel, or to keep what has arrived: `fetchYear` returns it with `stopped.kind === 'stopped'`. */
   signal?: AbortSignal;
   /** Called after every step. `snapshot` copies what has arrived so far, and is null until the profile is in. */
@@ -88,7 +91,7 @@ const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 const noCounts = (): Counts => ({ commitHits: null, prsOpened: null, prsMerged: null, issues: null });
 
 export async function fetchYear(login: string, year: number, options: FetchOptions): Promise<WrappedData> {
-  const { fetch: ask, signal, onProgress, now = Date.now, sleep = sleepFor } = options;
+  const { fetch: ask, token, signal, onProgress, now = Date.now, sleep = sleepFor } = options;
 
   let data: WrappedData | null = null;
   let step: Progress['step'] = 'profile';
@@ -123,7 +126,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
         limits.delete(bucket);
         await pause(known.reset + 1000);
       }
-      const res = await ask(`${API_ROOT}${path}`, { signal });
+      const res = await ask(`${API_ROOT}${path}`, { signal, token });
       const remaining = res.headers.get('x-ratelimit-remaining');
       const reset = Number(res.headers.get('x-ratelimit-reset') ?? 0) * 1000;
       if (remaining !== null && reset) limits.set(bucket, { remaining: Number(remaining), reset });
@@ -133,7 +136,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
       const said = ((await res.json().catch(() => ({}))) as { message?: string }).message ?? '';
       if (!(remaining === '0' || retryAfter || /rate limit/i.test(said))) throw new WrappedError('github', `GitHub refused a request (status ${res.status}).`);
       if (optional) return null;
-      if (attempt >= RETRIES) throw new WrappedError('rate-limit', 'GitHub keeps refusing: the limit for anonymous requests is used up. Try again later.');
+      if (attempt >= RETRIES) throw new WrappedError('rate-limit', 'GitHub keeps refusing: the request limit is used up. Try again later.');
       limits.delete(bucket);
       // never hammer: at least 2 s, also when this computer's clock is ahead of GitHub's
       await pause(Math.max(now() + 2000, retryAfter ? now() + retryAfter : reset ? reset + 1000 : now() + 60_000));
@@ -275,7 +278,7 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
       ? { kind: 'stopped', message: 'Stopped before everything was fetched.' }
       : e instanceof WrappedError
         ? { kind: e.kind, message: e.message }
-        : { kind: 'github', message: `Something went wrong while reading from GitHub: ${(e as Error).message}` };
+        : { kind: 'github', message: scrub(`Something went wrong while reading from GitHub: ${(e as Error).message}`, token) };
   }
 
   async function readLanguages() {
@@ -285,7 +288,12 @@ export async function fetchYear(login: string, year: number, options: FetchOptio
     const wanted = [...by].sort((a, b) => b[1] - a[1]).slice(0, LANGUAGE_LOOKUPS);
     if (by.size > wanted.length) out.notices.push(`Languages were looked up for ${wanted.length} of the ${by.size} other repositories.`);
     for (const [full] of wanted) {
-      const res = await call(`/repos/${full}`, true);
+      // a renamed repository redirects, which a request with a token refuses to follow
+      const res = await call(`/repos/${full}`, true).catch((e: unknown) => {
+        if (signal?.aborted || !token) throw e;
+        return undefined;
+      });
+      if (res === undefined) continue;
       if (!res) {
         out.notices.push('GitHub’s limit was reached, so some repositories have no language.');
         return;

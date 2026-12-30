@@ -85,11 +85,14 @@ export interface MockResponse {
 export function mockGitHub(user: FixtureUser, opts: MockOptions = {}) {
   const commits = expandCommits(user);
   const calls: string[] = [];
+  /** The token each call carried, in step with `calls`. */
+  const tokens: (string | undefined)[] = [];
   const now = opts.now ?? Date.now;
   const buckets = { search: { used: 0, reset: 0 }, core: { used: 0, reset: 0 } };
 
-  const respond = (url: string): MockResponse => {
+  const respond = (url: string, sent: { token?: string; body?: string } = {}): MockResponse => {
     calls.push(url);
+    tokens.push(sent.token);
     const u = new URL(url);
     const kind = u.pathname.startsWith('/search/') ? 'search' : 'core';
     const limit = (kind === 'search' ? opts.searchLimit : opts.coreLimit) ?? 1_000_000;
@@ -149,10 +152,10 @@ export function mockGitHub(user: FixtureUser, opts: MockOptions = {}) {
     return json(404, { message: 'Not Found' });
   };
 
-  const fetch = async (url: string, init?: { signal?: AbortSignal }): Promise<Response> => {
+  const fetch = async (url: string, init?: { signal?: AbortSignal; token?: string; body?: string }): Promise<Response> => {
     init?.signal?.throwIfAborted();
-    const r = respond(url);
+    const r = respond(url, init);
     return new Response(r.body, { status: r.status, headers: r.headers });
   };
-  return { fetch, respond, calls };
+  return { fetch, respond, calls, tokens };
 }

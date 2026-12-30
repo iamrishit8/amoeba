@@ -216,7 +216,7 @@ Notes from phase 6, for whoever builds it:
 - Wording that says "public" or "anonymous" must change: the request line and countdown on the Wrapped page, the manual
   entry and its Privacy items (`help/content.ts`), README, and the Home card.
 - The example (`core/wrapped/data/example.ts`) builds `WrappedData`; give it any new required field.
-- [ ] 7.1 Token field (collapsed, optional). In memory only: never stored, logged, put in a URL or in an error message; tested
+- [x] 7.1 Token field (collapsed, optional). In memory only: never stored, logged, put in a URL or in an error message; tested
 - [ ] 7.2 GraphQL data: exact calendar, reviews, language sizes, private contributions if the token allows them
 - [ ] 7.3 Private repos: names hidden in story and exports by default ("a private project"), with a switch to show them;
       their commit messages never on a slide

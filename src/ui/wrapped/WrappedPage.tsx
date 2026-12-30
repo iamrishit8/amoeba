@@ -8,7 +8,7 @@ import { exampleMetrics } from '../../core/wrapped/data/example';
 import { KEYS } from '../../core/wrapped/data/genres';
 import { WORLDS } from '../../core/wrapped/data/worlds';
 import { fetchYear } from '../../core/wrapped/github';
-import { parseLogin } from '../../core/wrapped/input';
+import { parseLogin, parseToken, scrub } from '../../core/wrapped/input';
 import { computeMetrics, type Metrics } from '../../core/wrapped/metrics';
 import { summarise } from '../../core/wrapped/summary';
 import { WrappedError, type ProblemKind, type Progress, type WrappedData } from '../../core/wrapped/types';
@@ -44,7 +44,7 @@ function Countdown({ until }: { until: number }) {
   const s = Math.max(0, Math.ceil((until - now) / 1000));
   return (
     <p className="text-[13px]" data-testid="wrapped-countdown">
-      GitHub’s limit for anonymous requests is reached. Continuing in{' '}
+      GitHub’s request limit is reached. Continuing in{' '}
       <span className="tnum font-mono">{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span>.
     </p>
   );
@@ -167,6 +167,15 @@ export default function WrappedPage() {
   const [saved, setSaved] = useState<WrappedMeta[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
   const run = useRef<Run | null>(null);
+  // the token lives in this ref only (D60): not in state, storage or the field, and gone when the page is left
+  const token = useRef<string | undefined>(undefined);
+  const tokenField = useRef<HTMLInputElement>(null);
+  const [holding, setHolding] = useState(false);
+  const forgetToken = () => {
+    token.current = undefined;
+    if (tokenField.current) tokenField.current.value = '';
+    setHolding(false);
+  };
 
   // leaving the page stops the requests
   useEffect(() => () => run.current?.abort.abort(), []);
@@ -206,7 +215,16 @@ export default function WrappedPage() {
     e.preventDefault();
     const parsed = parseLogin(input);
     setShown(null);
+    const typed = parseToken(tokenField.current?.value ?? '');
+    // emptied at once, so that nothing (a password manager included) finds it in the page
+    if (tokenField.current) tokenField.current.value = '';
+    if (!typed.ok) return setProblem({ kind: 'input', message: typed.error });
+    if (typed.token) {
+      token.current = typed.token;
+      setHolding(true);
+    }
     if (!parsed.ok) return setProblem({ kind: 'input', message: parsed.error });
+    const secret = token.current;
     setProblem(null);
     run.current?.abort.abort();
     const mine: Run = { abort: new AbortController(), latest: () => null };
@@ -215,6 +233,7 @@ export default function WrappedPage() {
     try {
       const result = await fetchYear(parsed.login, year, {
         fetch: githubFetch,
+        token: secret,
         signal: mine.abort.signal,
         onProgress: (progress, snapshot) => {
           if (run.current !== mine) return;
@@ -229,7 +248,7 @@ export default function WrappedPage() {
       await show(result);
     } catch (err) {
       if (run.current !== mine) return;
-      setProblem(err instanceof WrappedError ? { kind: err.kind, message: err.message } : { kind: 'github', message: `Something went wrong: ${(err as Error).message}` });
+      setProblem(err instanceof WrappedError ? { kind: err.kind, message: err.message } : { kind: 'github', message: scrub(`Something went wrong: ${(err as Error).message}`, secret) });
       finish();
     }
   };
@@ -266,11 +285,25 @@ export default function WrappedPage() {
           </label>
           <button type="submit" className="btn btn-accent" disabled={running !== null} data-testid="wrapped-generate">Generate</button>
           <button type="button" className="btn" onClick={showExample} data-testid="wrapped-see-example">See an example</button>
+          <details className="w-full basis-full" data-testid="wrapped-token-section">
+            <summary className="cursor-pointer text-[13px]" data-testid="wrapped-token-toggle">Use a token (optional)</summary>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <label className="min-w-0 flex-1 basis-[240px]">
+                <span className="label mb-1 block">GitHub token</span>
+                <input ref={tokenField} type="password" className="input w-full" placeholder={holding ? 'A token is held for this visit' : 'github_pat_…'} autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true" data-testid="wrapped-token" />
+              </label>
+              {holding && <button type="button" className="btn" onClick={forgetToken} data-testid="wrapped-token-forget">Forget token</button>}
+            </div>
+            <p className="muted mt-2 text-[12.5px]" data-testid="wrapped-token-note">
+              It adds GitHub’s own calendar, reviews and private work the token can see. It stays in this page’s memory only: never saved, sent to <span className="mono">api.github.com</span> and nowhere else,
+              and gone when you leave this page or reload.
+            </p>
+          </details>
         </form>
         <p className="mt-4 text-[12.5px] muted" data-testid="wrapped-requests">
-          This page is the one part of amoeba that goes online. Generate asks <span className="mono">api.github.com</span>, straight from this browser, for the public profile,
+          This page is the one part of amoeba that goes online. Generate asks <span className="mono">api.github.com</span>, straight from this browser, for the profile,
           repositories and commits of that user, and pull request and issue counts, for {year} and {year - 1}. The profile picture comes from <span className="mono">avatars.githubusercontent.com</span>.
-          GitHub sees the username and your IP address. Nothing from projects you have analysed is sent. The computed numbers, with the few words
+          Without a token only public activity is asked for. GitHub sees the username, your IP address and, with a token, whose token it is. Nothing from projects you have analysed is sent. The computed numbers, with the few words
           and messages among them, are saved in this browser so a story can be reopened and deleted here; the list of commits is not kept.
         </p>
       </Card>

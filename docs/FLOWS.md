@@ -142,6 +142,10 @@ analysis or its export.
 Home's card is a plain link to `#wrapped`; the page's code loads then. Nothing is requested until **Generate**. Every
 request goes through `src/net/github.ts` (D51).
 
+**With a token** (optional): `parseToken` → a ref on the page (the field is emptied) → `fetchYear({ token })` →
+`githubFetch` adds `Authorization: Bearer` for `api.github.com` only. It is in no address, `WrappedData`, `Metrics`,
+message or store, and no worker gets it (D60).
+
 **See an example** makes no request and stores nothing: `exampleMetrics()` (`core/wrapped/data/example.ts`) builds an
 invented year, runs it through `computeMetrics`, and from there it is the same path as a fetched story (with no profile
 picture). It also cancels a fetch that is running.
