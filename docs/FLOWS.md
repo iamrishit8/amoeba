@@ -163,3 +163,5 @@ sequenceDiagram
   result away. Before the profile has arrived there is nothing to keep, so failures are thrown (`WrappedError`).
 - Limits are tracked per endpoint from the `x-ratelimit-*` headers, so the reader waits before being refused.
 - A count that was never fetched stays `null` and is shown as unknown, never as zero.
+- The result goes through `computeMetrics`; the metrics (not the commits) are saved in the `wrapped` store and the page
+  shows the table and the story built from them. Opening a saved story makes no request.

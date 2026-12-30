@@ -3,6 +3,7 @@
 import { openDB, type IDBPDatabase } from 'idb';
 import type { CachedFile } from '../core/pipeline';
 import type { Analysis, FileUnit } from '../core/types';
+import { METRICS_VERSION, type Metrics } from '../core/wrapped/metrics';
 
 export type Retention = '1d' | '7d' | '30d' | 'forever';
 export const RETENTION_MS: Record<Retention, number | null> = {
@@ -28,20 +29,28 @@ export interface ProjectMeta {
 
 // Kept from before the renames to imex and amoeba so saved projects survive (D33, D44).
 const DB_NAME = 'c-ray';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const CHUNK = 400;
 
 let dbp: Promise<IDBPDatabase> | null = null;
 export function db(): Promise<IDBPDatabase> {
   if (!dbp) {
     dbp = openDB(DB_NAME, DB_VERSION, {
-      upgrade(d) {
-        d.createObjectStore('projects', { keyPath: 'id' });
-        d.createObjectStore('analyses');
-        d.createObjectStore('sources'); // key: [projectId, path]
-        d.createObjectStore('cache'); // key: [projectId, chunk]
-        d.createObjectStore('settings');
-        d.createObjectStore('handles');
+      upgrade(d, oldVersion) {
+        if (oldVersion < 1) {
+          d.createObjectStore('projects', { keyPath: 'id' });
+          d.createObjectStore('analyses');
+          d.createObjectStore('sources'); // key: [projectId, path]
+          d.createObjectStore('cache'); // key: [projectId, chunk]
+          d.createObjectStore('settings');
+          d.createObjectStore('handles');
+        }
+        if (oldVersion < 2) d.createObjectStore('wrapped', { keyPath: 'key' }); // key: login:year
+      },
+      // a newer version of the app in another tab must not be kept waiting by this one
+      blocking(_current, _blocked, event) {
+        (event.target as IDBDatabase).close();
+        dbp = null;
       },
     });
     dbp.catch(() => (dbp = null));
@@ -79,6 +88,53 @@ export async function listProjects(): Promise<ProjectMeta[]> {
   return all.sort((a, b) => b.createdAt - a.createdAt);
 }
 
+// ---- GitHub Wrapped: computed metrics only, never the commit list or a token ----
+
+interface WrappedRecord {
+  key: string;
+  savedAt: number;
+  metrics: Metrics;
+}
+
+export interface WrappedMeta {
+  key: string;
+  savedAt: number;
+  login: string;
+  name: string | null;
+  year: number;
+  incomplete: boolean;
+}
+
+export const wrappedKey = (login: string, year: number) => `${login.toLowerCase()}:${year}`;
+
+/** An incomplete read never replaces a complete one. */
+export async function saveWrapped(metrics: Metrics, now = Date.now()): Promise<void> {
+  const tx = (await db()).transaction('wrapped', 'readwrite');
+  const key = wrappedKey(metrics.login, metrics.year);
+  const before = (await tx.store.get(key)) as WrappedRecord | undefined;
+  const worse = metrics.stopped !== null && before?.metrics.version === METRICS_VERSION && before.metrics.stopped === null;
+  if (!worse) await tx.store.put({ key, savedAt: now, metrics } satisfies WrappedRecord);
+  await tx.done;
+}
+
+/** Newest first. Records of an older shape are not listed. */
+export async function listWrapped(): Promise<WrappedMeta[]> {
+  const all = (await (await db()).getAll('wrapped')) as WrappedRecord[];
+  return all
+    .filter((r) => r.metrics.version === METRICS_VERSION)
+    .map(({ key, savedAt, metrics: m }) => ({ key, savedAt, login: m.login, name: m.name, year: m.year, incomplete: m.stopped !== null }))
+    .sort((a, b) => b.savedAt - a.savedAt);
+}
+
+export async function loadWrapped(key: string): Promise<Metrics | undefined> {
+  const r = (await (await db()).get('wrapped', key)) as WrappedRecord | undefined;
+  return r?.metrics.version === METRICS_VERSION ? r.metrics : undefined;
+}
+
+export async function deleteWrapped(key: string): Promise<void> {
+  await (await db()).delete('wrapped', key);
+}
+
 export async function loadAnalysis(id: string): Promise<Analysis | undefined> {
   return (await db()).get('analyses', id);
 }
@@ -98,7 +154,7 @@ export async function deleteProject(id: string): Promise<void> {
 
 export async function clearAll(): Promise<void> {
   const d = await db();
-  const names = ['projects', 'analyses', 'sources', 'cache', 'handles'];
+  const names = ['projects', 'analyses', 'sources', 'cache', 'handles', 'wrapped'];
   const tx = d.transaction(names, 'readwrite');
   await Promise.all([...names.map((n) => tx.objectStore(n).clear()), tx.done]);
 }

@@ -1,11 +1,16 @@
 // GitHub Wrapped (M13): the one page that goes online (D51). Form, what will be requested, progress in plain words,
-// and for now a plain table of the year's numbers. Nothing is sent before Generate, and nothing is stored.
+// the saved stories, and until the player exists a plain account of the year and its story. Nothing is sent before
+// Generate; only computed metrics are stored, in this browser.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { buildWrapped, type Wrapped } from '../../core/wrapped/build';
+import { KEYS } from '../../core/wrapped/data/genres';
+import { WORLDS } from '../../core/wrapped/data/worlds';
 import { fetchYear } from '../../core/wrapped/github';
 import { parseLogin } from '../../core/wrapped/input';
-import { computeMetrics } from '../../core/wrapped/metrics';
+import { computeMetrics, type Metrics } from '../../core/wrapped/metrics';
 import { summarise } from '../../core/wrapped/summary';
 import { WrappedError, type ProblemKind, type Progress, type WrappedData } from '../../core/wrapped/types';
+import { deleteWrapped, listWrapped, loadWrapped, saveWrapped, type WrappedMeta } from '../../db/db';
 import { avatarSrc, githubFetch } from '../../net/github';
 import { Card, ConfBadge, Page } from '../kit';
 
@@ -42,37 +47,70 @@ function Countdown({ until }: { until: number }) {
   );
 }
 
-function Results({ data }: { data: WrappedData }) {
-  const [noPicture, setNoPicture] = useState(false);
-  const src = avatarSrc(data.profile.avatarUrl);
-  const metrics = useMemo(() => computeMetrics(data), [data]);
-  const soFar = metrics.soFar ? ' so far' : '';
+const noteName = (midi: number) => `${KEYS[midi % 12]}${Math.floor(midi / 12) - 1}`;
+
+/** What the story will look and sound like, in words. The player (phase 3) draws and plays it. */
+function StoryFacts({ w }: { w: Wrapped }) {
+  const { persona, identity, score, story } = w;
+  const facts: [string, string, string][] = [
+    ['palette', 'Palette', identity.palette.name],
+    ['world', 'World', WORLDS[identity.world].name],
+    ['genre', 'Music', `${score.genreName}, ${score.bpm} BPM, ${KEYS[score.key]} ${score.scale}`],
+    ['slides', 'Slides', `${story.slides.length} in ${Math.round(story.seconds)} s: ${story.slides.map((s) => s.id).join(', ')}`],
+    ['notes', 'Melody, week by week (– is a rest)', score.melody.map((n) => (n === null ? '–' : noteName(n))).join(' ')],
+  ];
   return (
+    <Card testId="wrapped-identity" title="Your story">
+      <div data-testid="wrapped-persona">
+        <p className="text-[15px] font-medium">{persona.name} <ConfBadge c={persona.conf} /></p>
+        <p className="text-[13px]">{persona.line}</p>
+        <p className="muted text-[12.5px]">Because {persona.evidence}.</p>
+      </div>
+      <dl className="mt-4 space-y-2 text-[13px]">
+        {facts.map(([id, label, value]) => (
+          <div key={id}>
+            <dt className="label">{label}</dt>
+            <dd className="[overflow-wrap:anywhere]" data-testid={`wrapped-${id}`}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
+}
+
+/** `picture` is false for a reopened story: showing it would be a request nobody asked for. */
+function Results({ metrics, picture }: { metrics: Metrics; picture: boolean }) {
+  const [noPicture, setNoPicture] = useState(false);
+  const src = picture ? avatarSrc(metrics.avatarUrl) : null;
+  const soFar = metrics.soFar ? ' so far' : '';
+  const wrapped = useMemo(() => buildWrapped(metrics), [metrics]);
+  return (
+    <>
     <Card
       testId="wrapped-results"
       flush
       title={
         <span className="flex items-center gap-3">
           {src && !noPicture && <img src={src} alt="" width={32} height={32} crossOrigin="anonymous" referrerPolicy="no-referrer" className="rounded-full" onError={() => setNoPicture(true)} />}
-          <span data-testid="wrapped-name">{data.profile.name ?? data.login}</span>
-          <span className="faint font-mono text-[12px]">@{data.login} · {data.year}{soFar}</span>
+          <span data-testid="wrapped-name">{metrics.name ?? metrics.login}</span>
+          <span className="faint font-mono text-[12px]">@{metrics.login} · {metrics.year}{soFar}</span>
         </span>
       }
     >
-      {data.stopped && (
+      {metrics.stopped && (
         <p className="border-b border-[var(--line)] px-5 py-3 text-[13px] text-[var(--warn)]" data-testid="wrapped-partial">
-          Incomplete: {data.stopped.message}
+          Incomplete: {metrics.stopped}
         </p>
       )}
       {metrics.quiet ? (
         <p className="p-5 muted" data-testid="wrapped-no-activity">
-          GitHub shows no public commits, pull requests or issues by {data.login} in {data.year}. Try another year. Work in private repositories is not visible this way.
+          GitHub shows no public commits, pull requests or issues by {metrics.login} in {metrics.year}. Try another year. Work in private repositories is not visible this way.
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="tbl" data-testid="wrapped-table">
             <thead>
-              <tr><th>What</th><th>{data.year}</th><th>How sure</th></tr>
+              <tr><th>What</th><th>{metrics.year}</th><th>How sure</th></tr>
             </thead>
             <tbody>
               {summarise(metrics).map((r) => (
@@ -86,12 +124,14 @@ function Results({ data }: { data: WrappedData }) {
           </table>
         </div>
       )}
-      {data.notices.length > 0 && (
+      {metrics.notices.length > 0 && (
         <ul className="space-y-1 border-t border-[var(--line)] px-5 py-3 text-[12.5px] muted" data-testid="wrapped-notices">
-          {data.notices.map((n) => <li key={n}>{n}</li>)}
+          {metrics.notices.map((n) => <li key={n}>{n}</li>)}
         </ul>
       )}
     </Card>
+    {wrapped && <StoryFacts w={wrapped} />}
+    </>
   );
 }
 
@@ -104,12 +144,35 @@ export default function WrappedPage() {
   const [input, setInput] = useState('');
   const [year, setYear] = useState(DEFAULT_YEAR);
   const [running, setRunning] = useState<{ login: string; progress: Progress; hasData: boolean } | null>(null);
-  const [data, setData] = useState<WrappedData | null>(null);
+  const [shown, setShown] = useState<{ metrics: Metrics; picture: boolean } | null>(null);
+  const [saved, setSaved] = useState<WrappedMeta[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
   const run = useRef<Run | null>(null);
 
   // leaving the page stops the requests
   useEffect(() => () => run.current?.abort.abort(), []);
+
+  // without storage the page still works, it just forgets
+  const refresh = () => listWrapped().then(setSaved, () => {});
+  useEffect(() => void refresh(), []);
+
+  const show = async (data: WrappedData) => {
+    const metrics = computeMetrics(data);
+    setShown({ metrics, picture: true });
+    if (metrics.quiet) return;
+    await saveWrapped(metrics).then(refresh, () => {});
+  };
+  const reopen = async (key: string) => {
+    const metrics = await loadWrapped(key).catch(() => undefined);
+    if (!metrics) return;
+    setProblem(null);
+    setShown({ metrics, picture: false });
+  };
+  const forget = async (s: WrappedMeta) => {
+    await deleteWrapped(s.key).catch(() => {});
+    setShown((now) => (now && now.metrics.login.toLowerCase() === s.login.toLowerCase() && now.metrics.year === s.year ? null : now));
+    await refresh();
+  };
 
   const finish = () => {
     run.current = null;
@@ -123,7 +186,7 @@ export default function WrappedPage() {
   const generate = async (e: FormEvent) => {
     e.preventDefault();
     const parsed = parseLogin(input);
-    setData(null);
+    setShown(null);
     if (!parsed.ok) return setProblem({ kind: 'input', message: parsed.error });
     setProblem(null);
     run.current?.abort.abort();
@@ -143,8 +206,8 @@ export default function WrappedPage() {
         },
       });
       if (run.current !== mine) return;
-      setData(result);
       finish();
+      await show(result);
     } catch (err) {
       if (run.current !== mine) return;
       setProblem(err instanceof WrappedError ? { kind: err.kind, message: err.message } : { kind: 'github', message: `Something went wrong: ${(err as Error).message}` });
@@ -157,8 +220,8 @@ export default function WrappedPage() {
     const partial = mine?.latest();
     if (!mine || !partial) return;
     mine.abort.abort();
-    setData({ ...partial, stopped: { kind: 'stopped', message: 'Stopped before everything was fetched.' } });
     finish();
+    void show({ ...partial, stopped: { kind: 'stopped', message: 'Stopped before everything was fetched.' } });
   };
 
   return (
@@ -180,7 +243,8 @@ export default function WrappedPage() {
         <p className="mt-4 text-[12.5px] muted" data-testid="wrapped-requests">
           This page is the one part of amoeba that goes online. Generate asks <span className="mono">api.github.com</span>, straight from this browser, for the public profile,
           repositories and commits of that user, and pull request and issue counts, for {year} and {year - 1}. The profile picture comes from <span className="mono">avatars.githubusercontent.com</span>.
-          GitHub sees the username and your IP address. Nothing from projects you have analysed is sent, and nothing is stored.
+          GitHub sees the username and your IP address. Nothing from projects you have analysed is sent. The computed numbers, with the few words
+          and messages among them, are saved in this browser so a story can be reopened and deleted here; the list of commits is not kept.
         </p>
       </Card>
 
@@ -205,7 +269,23 @@ export default function WrappedPage() {
         </div>
       )}
 
-      {data && <Results data={data} />}
+      {shown && <Results key={`${shown.metrics.login}:${shown.metrics.year}`} metrics={shown.metrics} picture={shown.picture} />}
+
+      {saved.length > 0 && (
+        <Card testId="wrapped-saved" title="Saved in this browser">
+          <ul className="space-y-2">
+            {saved.map((s) => (
+              <li key={s.key} className="flex flex-wrap items-center gap-2 text-[13px]" data-testid="wrapped-saved-item">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {s.name ?? s.login} <span className="faint font-mono text-[12px]">@{s.login} · {s.year}{s.incomplete ? ' · incomplete' : ''}</span>
+                </span>
+                <button type="button" className="btn" onClick={() => void reopen(s.key)} disabled={running !== null} data-testid="wrapped-open">Open</button>
+                <button type="button" className="btn btn-danger" onClick={() => void forget(s)} data-testid="wrapped-delete">Delete</button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </Page>
   );
 }

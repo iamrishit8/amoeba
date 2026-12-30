@@ -106,7 +106,7 @@ test('rate limited: a countdown, then either what has arrived or nothing', async
   await page.getByTestId('wrapped-show').click();
   await expect(page.getByTestId('wrapped-partial')).toContainText('Incomplete');
   await expect(value(page, 'commits')).toHaveText('160'); // GitHub's own count: the details never arrived
-  await expect(value(page, 'prev-issues')).toHaveText('unknown');
+  await expect(value(page, 'prev-total')).toHaveText('unknown');
 });
 
 test('offline, and a problem at GitHub', async ({ page }) => {
@@ -137,4 +137,28 @@ test('a site policy that forbids GitHub is named as the reason', async ({ page }
   await expect(page.getByTestId('wrapped-error')).toHaveAttribute('data-kind', 'blocked');
   await expect(page.getByTestId('wrapped-error')).toContainText('security policy');
   expect(outside.filter((u) => u.includes('search'))).toEqual([]);
+});
+
+test('lists the story, keeps it, reopens it without a request and deletes it', async ({ page }) => {
+  const { outside } = await fakeGitHub(page, loadUser('nightowl'));
+  await page.goto('/#wrapped');
+  await generate(page, 'fixture-nox');
+  await expect(page.getByTestId('wrapped-persona')).toContainText('Midnight Refactorer');
+  await expect(page.getByTestId('wrapped-palette')).not.toBeEmpty();
+  await expect(page.getByTestId('wrapped-world')).not.toBeEmpty();
+  await expect(page.getByTestId('wrapped-genre')).toContainText('BPM');
+  await expect(page.getByTestId('wrapped-notes')).toContainText('–');
+  const notes = await page.getByTestId('wrapped-notes').textContent();
+  await expect(page.getByTestId('wrapped-saved-item')).toHaveCount(1);
+
+  await page.reload();
+  const before = outside.length;
+  await page.getByTestId('wrapped-open').click();
+  await expect(page.getByTestId('wrapped-name')).toHaveText('Nox Ferreira');
+  await expect(page.getByTestId('wrapped-notes')).toHaveText(notes!);
+  expect(outside.length).toBe(before);
+
+  await page.getByTestId('wrapped-delete').click();
+  await expect(page.getByTestId('wrapped-saved')).toHaveCount(0);
+  await expect(page.getByTestId('wrapped-results')).toHaveCount(0);
 });

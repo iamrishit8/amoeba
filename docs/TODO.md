@@ -157,7 +157,7 @@ the busiest-week slide gets the drop.
 - [x] 2.5 `score.ts`: genre, tempo, key, melody, drums, bass as notes
 - [x] 2.6 Difference test: same input → identical output; 200 invented users → no two share a creature or melody, and any two
       differ in at least 3 of palette, world, genre, key, tempo and slide order in ≥ 95% of pairs
-- [ ] 2.7 `wrapped` store in IndexedDB (DB version 2, migration test), reopen and delete
+- [x] 2.7 `wrapped` store in IndexedDB (DB version 2, migration test), reopen and delete
 
 *Done when:* the page also lists personality, palette, world, genre and notes for a user.
 
@@ -227,6 +227,10 @@ Defaults chosen where the plan was silent (say if any should change):
   activity has no story. Without a busiest-day slide the music's drop goes on the heatmap.
 - Genre fits, tempo ranges, drum patterns, scales and chord progressions are in `data/genres.ts`. The scales are
   major, major pentatonic, natural minor and dorian; a late share of 25% or more picks a minor one.
+- Saved stories are kept until deleted (the project retention setting does not apply); "Clear all data" removes them
+  too. An incomplete read never replaces a complete one. A reopened story shows no profile picture, because loading it
+  would be a request nobody pressed Generate for.
+- While a tab still runs the version from before this database upgrade, a new tab waits for it to be closed.
 
 After each feedback round: fixes, one commit each, then a push.
 

@@ -71,7 +71,7 @@ flowchart LR
 | `playwright.config.ts` | Chromium always; Firefox and WebKit with `BROWSERS=all` (or `firefox` / `webkit`). | M12 |
 | `src/ui/DecisionsView.tsx`, `OnboardingView.tsx` | Decisions (list + detail: evidence, why, how it holds up, trade-offs) and Onboarding (checklist with local ticks, reading path, how to run, glossary). | M10 |
 | `src/ui/HeroGraph.tsx`, `illustrations.tsx` | The Home hero picture (a graph that assembles once; decorative, token colours) and the four empty-state illustrations (`Empty art="history" | "data" | "entries" | "findings"`). `Logo.tsx` is an amoeba: a blob body (`.logo-b`) and nucleus (`.logo-a`) that drift on hover and while `busy` (CSS, off under reduced motion; D50). `Graph.tsx` has `LARGE_GRAPH_NODES` (texture + hidden edges while panning, no opacity transition, light focus that outlines the neighbourhood and changes nothing else; D43, D47). `core/mapview.ts` caps a folder at `wideLimit` children plus one `kind: 'more'` node and exposes `visibleOf` (file → visible node). | D43, D47 |
-| `src/ui/wrapped/WrappedPage.tsx` | The Wrapped page: form, what will be requested, progress with countdown, Cancel / Show me what you have, messages, the table. Lazy chunk, shown when the address ends in `#wrapped` (no link yet); the header pill says it goes online. Local state only, nothing stored. | M13 |
+| `src/ui/wrapped/WrappedPage.tsx` | The Wrapped page: form, what will be requested, progress with countdown, Cancel / Show me what you have, messages, the table, the story in words (personality, palette, world, music, slides, melody) and the saved stories (Open, Delete). Lazy chunk, shown when the address ends in `#wrapped` (no link yet); the header pill says it goes online. | M13 |
 | `src/ui/help/` | The Home help manual (U4). `content.ts` is plain data: `SECTIONS`, `QUICK_START`, `ROUTES`, one `PAGES` entry per tab (shows / question / use / read / how sure / limits / controls / worked example), `TERMS`, `SHORTCUTS`, `LIMITS`, and `CONFIDENCE_HELP` (the one wording of the three confidence levels, also used by `ConfBadge` in `kit.tsx`). A worked example is a list of `Action`s by `data-testid` plus `checks`, replayed by `tests/e2e/u4-manual.spec.ts`. `HelpManual.tsx` renders it on Home: a section bar below 1100 px or a contents column with scroll-spy above, collapsible page entries (`<details>`), filterable terms, and `Schematics.tsx` (eight drawn SVG pictures from the tokens). `tests/unit/u4-manual.test.ts` keeps it in step with `TABS`, the UI's test ids and the thresholds in the code. | D42 |
 | `tests/` | `unit/` (Vitest, Node), `e2e/` (Playwright), `bench/`, `fixtures/` (6 planted-truth projects + `git-history` + `git-moves` ground truth + `wrapped-*` invented GitHub users), `wrapped-mock.ts` (a pretend api.github.com; no test calls the real one), `git-fixture.ts` (builds the git-history and git-moves repos at test time, D28). | |
 
@@ -130,3 +130,23 @@ mapped from pipeline phase names (`src/core/viz/progress.ts`) and, before the fi
 Per project: metadata, the `Analysis`, sources (chunked; dropped first when quota is hit), and the per-file parse
 cache keyed by content hash (incremental re-analysis). Project id = hash of the name (D5). Retention: 1d/7d/30d/forever.
 Theme is in `localStorage` under `amoeba-theme` (D11, D33). The IndexedDB name is still `c-ray` (D33).
+
+## GitHub Wrapped: from data to story (M13)
+
+```
+WrappedData ── computeMetrics(data, now) ──► Metrics ── buildWrapped(metrics) ──► { persona, identity, story, score } | null
+```
+
+- `Metrics` is the only thing stored: IndexedDB `wrapped` store (database version 2), key `login:year`, record
+  `{ key, savedAt, metrics }`. Everything else is rebuilt from it, so it is identical on every reopen. Bump
+  `METRICS_VERSION` when its shape changes: older records are then not listed.
+- `buildWrapped` is `null` for an empty year: there is no story to play.
+- What the player (phase 3) gets: `story.slides[]` (`id`, `start` / `duration` in seconds, `bar` / `bars`, `drop`),
+  `story.seconds`, `story.bpm`; `identity` (`palette` colours, `world`, `creature`: 12 lobes, nucleus, texture, phase,
+  wobble); `persona`; the slide numbers from `metrics`. `score.notes` are in beats (60 / bpm seconds).
+- Slide data is only there when the slide is: a slide listed in the story has its metric. Parts of one slide may still be
+  `null` (for example reviews on the pull request slide, which need a token; `newRepos.mostStarred`;
+  `messages.latestNight`), and `drawFrame` must leave those parts out rather than show zero.
+- The profile picture: `metrics.avatarUrl`, loaded only for a freshly generated story, through `avatarSrc` with
+  `crossOrigin="anonymous"` (needed to keep the canvas exportable). A reopened story has none: draw the creature or
+  initials instead. Saving the picture's bytes at Generate time would change that; not done yet.
